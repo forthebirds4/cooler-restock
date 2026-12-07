@@ -280,6 +280,10 @@
         <button type="button" class="scan-act-btn" onclick="clearScanDots()">Clear Dots</button>
         <button type="button" class="scan-act-btn" onclick="retakeShelfPhoto()">&#128247; Retake</button>
       </div>
+      <div class="scan-bar" style="align-items:center;background:#f8fafc;padding:6px 8px;border-radius:8px;border:1px solid #cbd5e1;">
+        <span style="font-size:12px;font-weight:800;color:#334155;">Shelf MAX (if blank):</span>
+        <input type="tel" id="scanDefaultMaxIn" class="cap-in" style="width:52px;height:32px;margin-left:auto;" maxlength="3" placeholder="e.g. 9" oninput="onScanDefaultMaxChange(this.value)">
+      </div>
       <div id="scanFlavorList" class="scan-flavors"></div>
       <button type="button" class="modal-btn grn" onclick="applyScanCounts()">Apply Counted Flavors to Shelf</button>
     </div>
@@ -1871,6 +1875,11 @@
             }
 
             document.getElementById("scanModalTitle").textContent = "Scan: " + activeScanState.title;
+            var defMaxEl = document.getElementById("scanDefaultMaxIn");
+            if (defMaxEl) {
+              var firstM = (activeScanState.items[0] && activeScanState.items[0].max !== "-") ? activeScanState.items[0].max : "";
+              defMaxEl.value = firstM;
+            }
             renderScanUI();
             document.getElementById("scanModal").style.display = "block";
           };
@@ -2001,14 +2010,17 @@
     function renderScanFlavorList() {
       var listEl = document.getElementById("scanFlavorList");
       if (!activeScanState) { listEl.innerHTML = ""; return; }
+      var defMaxEl = document.getElementById("scanDefaultMaxIn");
+      var fallbackMax = defMaxEl ? String(defMaxEl.value).replace(/[^0-9]/g, "") : "";
       var html = [];
       for (var i = 0; i < activeScanState.items.length; i++) {
         var it = activeScanState.items[i];
         var isAct = (i === activeScanState.activeIdx);
-        var maxNum = parseInt(it.max, 10);
+        var effMaxStr = (it.max && it.max !== "-") ? it.max : fallbackMax;
+        var maxNum = parseInt(effMaxStr, 10);
         var hasMax = !isNaN(maxNum) && maxNum > 0;
         html.push('<div class="scan-frow' + (isAct ? ' active' : '') + '" onclick="selectScanFlavor(' + i + ')">');
-        html.push('<div class="scan-fleft"><span class="scan-swatch" style="background:' + it.color + ';"></span><div><div class="scan-fname">' + esc(it.name) + '</div><div class="scan-fmeta">' + esc(it.size) + ' &bull; MAX: ' + esc(it.max) + '</div></div></div>');
+        html.push('<div class="scan-fleft"><span class="scan-swatch" style="background:' + it.color + ';"></span><div><div class="scan-fname">' + esc(it.name) + '</div><div class="scan-fmeta">' + esc(it.size) + ' &bull; MAX: ' + esc(effMaxStr || "-") + '</div></div></div>');
         html.push('<div class="scan-fright">');
         html.push('<button type="button" class="scan-qbtn" onclick="setScanFlavorPreset(event,' + i + ',0)">0</button>');
         if (hasMax) {
@@ -2020,8 +2032,14 @@
       listEl.innerHTML = html.join("");
     }
 
+    function onScanDefaultMaxChange(val) {
+      renderScanFlavorList();
+    }
+
     function applyScanCounts() {
       if (!activeScanState) return;
+      var defMaxEl = document.getElementById("scanDefaultMaxIn");
+      var fallbackMax = defMaxEl ? String(defMaxEl.value).replace(/[^0-9]/g, "") : "";
       var updated = 0;
       for (var i = 0; i < activeScanState.items.length; i++) {
         var it = activeScanState.items[i];
@@ -2029,16 +2047,21 @@
           var e = getEntry(it.id);
           e.have = String(it.count);
 
-          // Ensure MAX is read from state or DOM input and compute NEED directly
+          // Ensure MAX is read from state, DOM input, or scanner Shelf MAX fallback
           var mRaw = maxCaps[it.id];
           if (mRaw === undefined || mRaw === "") {
             var domCap = document.getElementById("max_" + it.id);
             if (domCap && domCap.value) {
               mRaw = String(domCap.value).replace(/[^0-9]/g, "");
-              if (mRaw) maxCaps[it.id] = mRaw;
             }
           }
+          if ((mRaw === undefined || mRaw === "") && fallbackMax !== "") {
+            mRaw = fallbackMax;
+          }
           if (mRaw !== undefined && mRaw !== "") {
+            maxCaps[it.id] = mRaw;
+            var capInput = document.getElementById("max_" + it.id);
+            if (capInput) capInput.value = mRaw;
             var mNum = parseInt(mRaw, 10);
             if (!isNaN(mNum)) {
               e.need = Math.max(0, mNum - it.count);
