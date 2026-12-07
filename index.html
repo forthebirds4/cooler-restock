@@ -162,7 +162,11 @@
     .scan-swatch { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.25); -webkit-flex: 0 0 auto; flex: 0 0 auto; }
     .scan-fname { font-size: 13px; font-weight: 800; color: #0f172a; }
     .scan-fmeta { font-size: 11px; color: #64748b; font-weight: 700; }
-    .scan-fcount { font-size: 13px; font-weight: 900; padding: 3px 9px; border-radius: 6px; background: #dbeafe; color: #1e40af; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+    .scan-fright { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; gap: 5px; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+    .scan-qbtn { height: 28px; padding: 0 7px; border-radius: 6px; border: 1px solid #94a3b8; background: #f8fafc; color: #334155; font-size: 11px; font-weight: 800; }
+    .scan-qbtn:active { background: #e2e8f0; }
+    .scan-fcount { font-size: 12px; font-weight: 900; padding: 4px 8px; border-radius: 6px; background: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1; }
+    .scan-fcount.counted { background: #dbeafe; color: #1e40af; border-color: #93c5fd; }
 
     /* Toast */
     .toast { position: fixed; bottom: 18px; left: 50%; -webkit-transform: translateX(-50%); transform: translateX(-50%); background: #0f172a; color: #ffffff; padding: 10px 18px; border-radius: 20px; font-size: 13px; font-weight: 700; z-index: 1000; display: none; white-space: nowrap; }
@@ -265,18 +269,19 @@
         <h3 id="scanModalTitle">Tap-to-Count Shelf Photo</h3>
         <button type="button" class="close-btn" onclick="closeModals()">Cancel</button>
       </div>
-      <div class="scan-hint">1. Select a flavor below &nbsp;&rarr;&nbsp; 2. Tap each can/bottle in the photo to drop a numbered dot.</div>
+      <div class="scan-hint">1. Select a flavor &amp; tap cans in photo (un-tapped rows stay unchanged) &nbsp;&bull;&nbsp; Or tap <b>0</b> / <b>Full</b>.</div>
       <div id="scanStage" class="scan-stage" onclick="onScanImageTap(event)">
         <img id="scanImg" class="scan-img" alt="Shelf Photo">
         <div id="scanDotsLayer"></div>
       </div>
       <div class="scan-bar">
-        <button type="button" class="scan-act-btn" onclick="undoLastScanDot()">&#8630; Undo Last Dot</button>
+        <button type="button" class="scan-act-btn" onclick="undoLastScanDot()">&#8630; Undo Dot</button>
+        <button type="button" class="scan-act-btn" onclick="rotateScanPhoto90()">&#8635; Rotate 90&deg;</button>
         <button type="button" class="scan-act-btn" onclick="clearScanDots()">Clear Dots</button>
-        <button type="button" class="scan-act-btn" onclick="retakeShelfPhoto()">&#128247; Retake Photo</button>
+        <button type="button" class="scan-act-btn" onclick="retakeShelfPhoto()">&#128247; Retake</button>
       </div>
       <div id="scanFlavorList" class="scan-flavors"></div>
-      <button type="button" class="modal-btn grn" onclick="applyScanCounts()">Apply Counts to Shelf (Update HAVE &amp; NEED)</button>
+      <button type="button" class="modal-btn grn" onclick="applyScanCounts()">Apply Counted Flavors to Shelf</button>
     </div>
   </div>
 
@@ -841,9 +846,9 @@
 
     // Photo Tap-to-Dot Scanner State
     var SCAN_COLORS = ["#2563eb", "#dc2626", "#16a34a", "#d97706", "#7c3aed", "#db2777", "#0891b2", "#4f46e5"];
-    var activeScanState = null; // { shelfId, title, items: [{id, name, size, max, count, color}], activeIdx, dots: [{itemIdx, xPct, yPct, num}] }
+    var activeScanState = null; // { shelfId, title, items: [{id, name, size, max, count, touched, color}], activeIdx, dots: [{itemIdx, xPct, yPct, num}], imgDataUrl }
 
-    // Register Blob Service Worker for Offline Caching on HTTPS (e.g. Tiiny.host)
+    // Register Blob Service Worker for Offline Caching on HTTPS
     function initOfflineCache() {
       var badge = document.getElementById("offlineBadge");
       function updateNetStatus() {
@@ -864,10 +869,10 @@
       try {
         if ("serviceWorker" in navigator && window.location.protocol === "https:") {
           var swCode = [
-            "var C='cooler-restock-v1';",
-            "self.addEventListener('install',function(e){e.waitUntil(caches.open(C).then(function(c){return c.addAll([self.location.href]);}));self.skipWaiting();});",
+            "var C='cooler-restock-v2';",
+            "self.addEventListener('install',function(e){e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return k!==C?caches.delete(k):null;}));}).then(function(){return caches.open(C).then(function(c){return c.addAll([self.location.href]);});}));self.skipWaiting();});",
             "self.addEventListener('activate',function(e){e.waitUntil(self.clients.claim());});",
-            "self.addEventListener('fetch',function(e){e.respondWith(caches.match(e.request).then(function(r){return r||fetch(e.request).then(function(res){var cl=res.clone();caches.open(C).then(function(c){c.put(e.request,cl);});return res;}).catch(function(){return caches.match(self.location.href);});}));});"
+            "self.addEventListener('fetch',function(e){e.respondWith(fetch(e.request).then(function(res){var cl=res.clone();caches.open(C).then(function(c){c.put(e.request,cl);});return res;}).catch(function(){return caches.match(e.request).then(function(r){return r||caches.match(self.location.href);});}));});"
           ].join("");
           var blob = new Blob([swCode], { type: "application/javascript" });
           var swUrl = URL.createObjectURL(blob);
@@ -1736,13 +1741,21 @@
         var rId = rows[i].getAttribute("data-id");
         var info = itemLookup[rId];
         if (!info) continue;
-        var mVal = (maxCaps[rId] !== undefined && maxCaps[rId] !== "") ? maxCaps[rId] : "-";
+        var mVal = (maxCaps[rId] !== undefined && maxCaps[rId] !== "") ? String(maxCaps[rId]) : "";
+        if (!mVal) {
+          var domCap = document.getElementById("max_" + rId);
+          if (domCap && domCap.value) {
+            mVal = String(domCap.value).replace(/[^0-9]/g, "");
+            if (mVal) maxCaps[rId] = mVal;
+          }
+        }
         items.push({
           id: rId,
           name: info.name,
           size: info.size,
-          max: mVal,
+          max: mVal || "-",
           count: 0,
+          touched: false,
           color: SCAN_COLORS[items.length % SCAN_COLORS.length]
         });
       }
@@ -1756,7 +1769,8 @@
         title: titleText,
         items: items,
         activeIdx: 0,
-        dots: []
+        dots: [],
+        imgDataUrl: ""
       };
 
       var camIn = document.getElementById("shelfCamInput");
@@ -1771,56 +1785,150 @@
       camIn.click();
     }
 
+    function readJpegExifOrientation(arrayBuf) {
+      try {
+        var view = new DataView(arrayBuf);
+        if (view.byteLength < 4 || view.getUint16(0, false) !== 0xFFD8) return 1;
+        var offset = 2;
+        var length = view.byteLength;
+        while (offset + 4 < length) {
+          var marker = view.getUint16(offset, false);
+          offset += 2;
+          if (marker === 0xFFE1) {
+            if (offset + 8 > length) return 1;
+            if (view.getUint32(offset + 2, false) !== 0x45786966) return 1;
+            var little = view.getUint16(offset + 8, false) === 0x4949;
+            var tiffStart = offset + 8;
+            var ifdOffset = view.getUint32(tiffStart + 4, little);
+            var dirStart = tiffStart + ifdOffset;
+            if (dirStart + 2 > length) return 1;
+            var entries = view.getUint16(dirStart, little);
+            for (var i = 0; i < entries; i++) {
+              var entOffset = dirStart + 2 + i * 12;
+              if (entOffset + 12 <= length && view.getUint16(entOffset, little) === 0x0112) {
+                return view.getUint16(entOffset + 8, little);
+              }
+            }
+            return 1;
+          } else if ((marker & 0xFF00) !== 0xFF00) {
+            break;
+          } else {
+            offset += view.getUint16(offset, false);
+          }
+        }
+      } catch (e) {}
+      return 1;
+    }
+
     function onShelfPhotoSelected(ev) {
       var files = ev.target && ev.target.files;
       if (!files || !files.length || !activeScanState) return;
 
       var file = files[0];
-      var reader = new FileReader();
-      reader.onload = function(loadEv) {
-        if (!activeScanState) return;
-        // Resize image gently via canvas so iPad mini 2 / mobile memory stays ultra-light
-        var tempImg = new Image();
-        tempImg.onload = function() {
-          var maxDim = 1200;
-          var w = tempImg.width;
-          var h = tempImg.height;
-          if (w > maxDim || h > maxDim) {
-            if (w > h) {
-              h = Math.round(h * (maxDim / w));
-              w = maxDim;
-            } else {
-              w = Math.round(w * (maxDim / h));
-              h = maxDim;
+      var exifReader = new FileReader();
+      exifReader.onload = function(exEv) {
+        var orientation = readJpegExifOrientation(exEv.target.result);
+        var dataReader = new FileReader();
+        dataReader.onload = function(loadEv) {
+          if (!activeScanState) return;
+          var tempImg = new Image();
+          tempImg.onload = function() {
+            var maxDim = 1200;
+            var srcW = tempImg.width;
+            var srcH = tempImg.height;
+            var scale = 1;
+            if (srcW > maxDim || srcH > maxDim) {
+              scale = maxDim / Math.max(srcW, srcH);
             }
-          }
-          var canvas = document.createElement("canvas");
-          canvas.width = w;
-          canvas.height = h;
-          var ctx = canvas.getContext("2d");
-          ctx.drawImage(tempImg, 0, 0, w, h);
+            var drawW = Math.round(srcW * scale);
+            var drawH = Math.round(srcH * scale);
 
-          var imgEl = document.getElementById("scanImg");
-          imgEl.src = canvas.toDataURL("image/jpeg", 0.82);
+            var canvas = document.createElement("canvas");
+            var swapDims = (orientation >= 5 && orientation <= 8);
+            canvas.width = swapDims ? drawH : drawW;
+            canvas.height = swapDims ? drawW : drawH;
 
-          activeScanState.dots = [];
-          for (var i = 0; i < activeScanState.items.length; i++) {
-            activeScanState.items[i].count = 0;
-          }
+            var ctx = canvas.getContext("2d");
+            ctx.save();
+            if (orientation === 2) { ctx.transform(-1, 0, 0, 1, drawW, 0); }
+            else if (orientation === 3) { ctx.transform(-1, 0, 0, -1, drawW, drawH); }
+            else if (orientation === 4) { ctx.transform(1, 0, 0, -1, 0, drawH); }
+            else if (orientation === 5) { ctx.transform(0, 1, 1, 0, 0, 0); }
+            else if (orientation === 6) { ctx.transform(0, 1, -1, 0, drawH, 0); }
+            else if (orientation === 7) { ctx.transform(0, -1, -1, 0, drawH, drawW); }
+            else if (orientation === 8) { ctx.transform(0, -1, 1, 0, 0, drawW); }
+            ctx.drawImage(tempImg, 0, 0, drawW, drawH);
+            ctx.restore();
 
-          document.getElementById("scanModalTitle").textContent = "Scan: " + activeScanState.title;
-          renderScanUI();
-          document.getElementById("scanModal").style.display = "block";
+            var imgEl = document.getElementById("scanImg");
+            activeScanState.imgDataUrl = canvas.toDataURL("image/jpeg", 0.82);
+            imgEl.src = activeScanState.imgDataUrl;
+
+            activeScanState.dots = [];
+            for (var i = 0; i < activeScanState.items.length; i++) {
+              activeScanState.items[i].count = 0;
+              activeScanState.items[i].touched = false;
+            }
+
+            document.getElementById("scanModalTitle").textContent = "Scan: " + activeScanState.title;
+            renderScanUI();
+            document.getElementById("scanModal").style.display = "block";
+          };
+          tempImg.src = loadEv.target.result;
         };
-        tempImg.src = loadEv.target.result;
+        dataReader.readAsDataURL(file);
       };
-      reader.readAsDataURL(file);
+      exifReader.readAsArrayBuffer(file);
+    }
+
+    function rotateScanPhoto90() {
+      if (!activeScanState || !activeScanState.imgDataUrl) return;
+      var srcImg = new Image();
+      srcImg.onload = function() {
+        var canvas = document.createElement("canvas");
+        canvas.width = srcImg.height;
+        canvas.height = srcImg.width;
+        var ctx = canvas.getContext("2d");
+        ctx.translate(canvas.width / 2, canvas.height / 2);
+        ctx.rotate(Math.PI / 2);
+        ctx.drawImage(srcImg, -srcImg.width / 2, -srcImg.height / 2);
+
+        activeScanState.imgDataUrl = canvas.toDataURL("image/jpeg", 0.82);
+        document.getElementById("scanImg").src = activeScanState.imgDataUrl;
+
+        // Rotate any existing dots 90 degrees clockwise to match
+        for (var i = 0; i < activeScanState.dots.length; i++) {
+          var d = activeScanState.dots[i];
+          var oldX = d.xPct;
+          d.xPct = 100 - d.yPct;
+          d.yPct = oldX;
+        }
+        renderScanDots();
+      };
+      srcImg.src = activeScanState.imgDataUrl;
     }
 
     function selectScanFlavor(idx) {
       if (!activeScanState) return;
       activeScanState.activeIdx = idx;
       renderScanFlavorList();
+    }
+
+    function setScanFlavorPreset(ev, idx, val) {
+      if (ev && ev.stopPropagation) ev.stopPropagation();
+      if (!activeScanState) return;
+      var itemObj = activeScanState.items[idx];
+      if (!itemObj) return;
+      // Remove any existing dots for this flavor when using quick 0 / Full preset
+      var keptDots = [];
+      for (var i = 0; i < activeScanState.dots.length; i++) {
+        if (activeScanState.dots[i].itemIdx !== idx) keptDots.push(activeScanState.dots[i]);
+      }
+      activeScanState.dots = keptDots;
+      itemObj.count = val;
+      itemObj.touched = true;
+      activeScanState.activeIdx = idx;
+      renderScanUI();
     }
 
     function onScanImageTap(ev) {
@@ -1840,6 +1948,7 @@
       var fIdx = activeScanState.activeIdx;
       var itemObj = activeScanState.items[fIdx];
       itemObj.count += 1;
+      itemObj.touched = true;
 
       activeScanState.dots.push({
         itemIdx: fIdx,
@@ -1855,7 +1964,10 @@
       if (!activeScanState || !activeScanState.dots.length) return;
       var removed = activeScanState.dots.pop();
       var itemObj = activeScanState.items[removed.itemIdx];
-      if (itemObj && itemObj.count > 0) itemObj.count -= 1;
+      if (itemObj) {
+        if (itemObj.count > 0) itemObj.count -= 1;
+        if (itemObj.count === 0) itemObj.touched = false;
+      }
       renderScanUI();
     }
 
@@ -1864,6 +1976,7 @@
       activeScanState.dots = [];
       for (var i = 0; i < activeScanState.items.length; i++) {
         activeScanState.items[i].count = 0;
+        activeScanState.items[i].touched = false;
       }
       renderScanUI();
     }
@@ -1892,10 +2005,17 @@
       for (var i = 0; i < activeScanState.items.length; i++) {
         var it = activeScanState.items[i];
         var isAct = (i === activeScanState.activeIdx);
+        var maxNum = parseInt(it.max, 10);
+        var hasMax = !isNaN(maxNum) && maxNum > 0;
         html.push('<div class="scan-frow' + (isAct ? ' active' : '') + '" onclick="selectScanFlavor(' + i + ')">');
         html.push('<div class="scan-fleft"><span class="scan-swatch" style="background:' + it.color + ';"></span><div><div class="scan-fname">' + esc(it.name) + '</div><div class="scan-fmeta">' + esc(it.size) + ' &bull; MAX: ' + esc(it.max) + '</div></div></div>');
-        html.push('<div class="scan-fcount">HAVE: ' + it.count + '</div>');
-        html.push('</div>');
+        html.push('<div class="scan-fright">');
+        html.push('<button type="button" class="scan-qbtn" onclick="setScanFlavorPreset(event,' + i + ',0)">0</button>');
+        if (hasMax) {
+          html.push('<button type="button" class="scan-qbtn" onclick="setScanFlavorPreset(event,' + i + ',' + maxNum + ')">Full</button>');
+        }
+        html.push('<div class="scan-fcount' + (it.touched ? ' counted' : '') + '">' + (it.touched ? ('HAVE: ' + it.count) : 'Skip') + '</div>');
+        html.push('</div></div>');
       }
       listEl.innerHTML = html.join("");
     }
@@ -1905,19 +2025,35 @@
       var updated = 0;
       for (var i = 0; i < activeScanState.items.length; i++) {
         var it = activeScanState.items[i];
-        // Apply if dots were tapped for this item, or if shelf already had a MAX set (so 0 dots means 0 on shelf)
-        if (it.count > 0 || (it.max !== "-" && it.max !== "")) {
+        if (it.touched) {
           var e = getEntry(it.id);
           e.have = String(it.count);
-          recalcNeedFromHave(it.id, e);
+
+          // Ensure MAX is read from state or DOM input and compute NEED directly
+          var mRaw = maxCaps[it.id];
+          if (mRaw === undefined || mRaw === "") {
+            var domCap = document.getElementById("max_" + it.id);
+            if (domCap && domCap.value) {
+              mRaw = String(domCap.value).replace(/[^0-9]/g, "");
+              if (mRaw) maxCaps[it.id] = mRaw;
+            }
+          }
+          if (mRaw !== undefined && mRaw !== "") {
+            var mNum = parseInt(mRaw, 10);
+            if (!isNaN(mNum)) {
+              e.need = Math.max(0, mNum - it.count);
+            }
+          }
+
           saveEntry(it.id, e);
           syncRowDOM(it.id);
           updated++;
         }
       }
+      scheduleSaveMax();
       closeModals();
       applyFilters(false);
-      showToast("Updated HAVE & NEED for " + updated + " shelf item" + (updated === 1 ? "" : "s"));
+      showToast(updated > 0 ? ("Updated HAVE & NEED for " + updated + " flavor" + (updated === 1 ? "" : "s")) : "No flavors counted (skipped)");
     }
 
     // Two-Tap Resets
