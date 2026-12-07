@@ -1,0 +1,1988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Cooler Restock">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%230f172a'/%3E%3Crect x='46' y='34' width='88' height='112' rx='14' fill='%232563eb' stroke='%2393c5fd' stroke-width='6'/%3E%3Cpath d='M64 74h52M64 98h52M64 122h34' stroke='%23ffffff' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Beer%20Cooler%20Restock%22%2C%22short_name%22%3A%22Restock%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230f172a%22%2C%22theme_color%22%3A%22%230f172a%22%7D">
+  <title>Beer Cooler Restock</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; background: #f1f5f9; color: #0f172a; font-size: 15px; line-height: 1.35; }
+    button, input, textarea { font-family: inherit; touch-action: manipulation; }
+    button { -webkit-user-select: none; user-select: none; cursor: pointer; }
+    input[type="text"], input[type="tel"], textarea { -webkit-appearance: none; appearance: none; -webkit-user-select: text; user-select: text; border-radius: 8px; }
+    .is-hidden { display: none !important; }
+
+    /* Header (Non-sticky for smooth iOS 12 Safari input painting) */
+    .hdr { background: #0f172a; color: #ffffff; padding: 10px 12px 8px; border-bottom: 2px solid #334155; }
+    .hdr-top { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-justify-content: space-between; justify-content: space-between; -webkit-align-items: center; align-items: center; margin-bottom: 8px; gap: 6px; }
+    .title-wrap { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+    .hdr-title { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.3px; }
+    .offline-pill { margin-left: 8px; padding: 2px 7px; border-radius: 10px; font-size: 11px; font-weight: 800; background: #1e293b; color: #94a3b8; border: 1px solid #475569; }
+    .offline-pill.ready { background: #064e3b; color: #6ee7b7; border-color: #10b981; }
+    .offline-pill.off { background: #78350f; color: #fde68a; border-color: #f59e0b; }
+
+    .stats-pill { background: #1e293b; border: 1px solid #475569; border-radius: 8px; padding: 4px 10px; font-size: 13px; font-weight: 700; }
+    .c-need { color: #fbbf24; }
+    .c-oos { color: #fca5a5; }
+
+    /* Mode Tabs & Search */
+    .ctrl-row { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: 0 -4px; }
+    .tabs { display: -webkit-flex; display: flex; -webkit-flex: 1 1 320px; flex: 1 1 320px; margin: 0 4px 8px; }
+    .tab-btn { -webkit-flex: 1; flex: 1; height: 42px; border: 1px solid #475569; background: #1e293b; color: #cbd5e1; font-size: 13px; font-weight: 700; padding: 0 4px; }
+    .tab-btn:first-child { border-radius: 8px 0 0 8px; border-right: none; }
+    .tab-btn:nth-child(2) { border-right: none; }
+    .tab-btn:last-child { border-radius: 0 8px 8px 0; }
+    .tab-btn.active { background: #2563eb; border-color: #3b82f6; color: #ffffff; }
+    .tab-btn.pick-active { background: #d97706; border-color: #f59e0b; color: #ffffff; }
+    .tab-btn.oos-active { background: #dc2626; border-color: #ef4444; color: #ffffff; }
+
+    .search-box { position: relative; display: -webkit-flex; display: flex; -webkit-flex: 1 1 220px; flex: 1 1 220px; margin: 0 4px 8px; }
+    .search-in { width: 100%; height: 42px; border: 2px solid #64748b; background: #ffffff; color: #0f172a; font-size: 16px; font-weight: 600; padding: 6px 42px 6px 12px; outline: none; }
+    .search-in:focus { border-color: #38bdf8; }
+    .search-in::-webkit-input-placeholder { color: #64748b; opacity: 1; }
+    .search-clr { position: absolute; right: 4px; top: 3px; width: 36px; height: 36px; border: none; border-radius: 6px; background: #e2e8f0; color: #0f172a; font-size: 18px; font-weight: 800; display: none; }
+
+    .tool-row { display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .tool-btn { -webkit-flex: 1; flex: 1; height: 36px; border-radius: 8px; border: 1px solid #475569; background: #1e293b; color: #e2e8f0; font-size: 13px; font-weight: 700; }
+    .tool-btn.edit-on { background: #7c3aed; border-color: #a78bfa; color: #ffffff; }
+
+    /* Search Status Bar */
+    .search-bar { display: none; -webkit-justify-content: space-between; justify-content: space-between; -webkit-align-items: center; align-items: center; background: #1e3a8a; border: 1px solid #3b82f6; border-radius: 8px; padding: 6px 10px; margin-bottom: 8px; font-size: 13px; font-weight: 700; }
+    .jump-btn { height: 34px; padding: 0 12px; border-radius: 6px; border: 1px solid #93c5fd; background: #2563eb; color: #ffffff; font-size: 13px; font-weight: 800; }
+
+    /* Door Strip */
+    .door-strip { display: -webkit-flex; display: flex; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
+    .door-chip { -webkit-flex: 0 0 auto; flex: 0 0 auto; height: 36px; padding: 0 11px; margin-right: 6px; border-radius: 18px; border: 1px solid #475569; background: #1e293b; color: #e2e8f0; font-size: 13px; font-weight: 700; display: -webkit-inline-flex; display: inline-flex; -webkit-align-items: center; align-items: center; }
+    .door-chip.active { background: #ffffff; color: #0f172a; border-color: #ffffff; }
+    .chip-badge { display: none; margin-left: 5px; padding: 1px 6px; border-radius: 10px; background: #f59e0b; color: #0f172a; font-size: 11px; font-weight: 800; }
+
+    /* Main Container */
+    .main { max-width: 1040px; margin: 0 auto; padding: 10px 10px 44px; }
+    .door-sec { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; margin-bottom: 14px; overflow: hidden; }
+    .door-hdr { background: #1e293b; color: #ffffff; padding: 9px 12px; font-size: 15px; font-weight: 800; display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; -webkit-align-items: center; align-items: center; }
+    .door-sub { font-size: 12px; font-weight: 700; color: #94a3b8; }
+    .shelf-hdr { background: #e2e8f0; color: #334155; padding: 5px 12px; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; border-top: 1px solid #cbd5e1; border-bottom: 1px solid #cbd5e1; display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; -webkit-align-items: center; align-items: center; gap: 8px; }
+    .shelf-title-wrap { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-flex-wrap: wrap; flex-wrap: wrap; gap: 8px; }
+    .shelf-fill-btn { height: 26px; padding: 0 9px; border-radius: 6px; border: 1px solid #94a3b8; background: #ffffff; color: #1e293b; font-size: 11px; font-weight: 800; text-transform: none; letter-spacing: 0; }
+    .shelf-fill-btn:active { background: #cbd5e1; }
+    .shelf-fill-btn.undo-ready { background: #fef3c7; border-color: #d97706; color: #92400e; }
+    .shelf-fill-btn.undo-ready:active { background: #fde68a; }
+    .scan-shelf-btn { height: 26px; padding: 0 9px; border-radius: 6px; border: 1px solid #0284c7; background: #e0f2fe; color: #0369a1; font-size: 11px; font-weight: 800; text-transform: none; letter-spacing: 0; }
+    .scan-shelf-btn:active { background: #bae6fd; }
+    .add-item-btn { display: none; height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid #2563eb; background: #2563eb; color: #ffffff; font-size: 12px; font-weight: 800; text-transform: none; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+    body.edit-mode .add-item-btn { display: inline-block; }
+
+    .brand-hdr { background: #f8fafc; color: #0f172a; padding: 6px 12px 2px; font-size: 14px; font-weight: 800; border-top: 1px solid #e2e8f0; }
+
+    /* Item Row */
+    .item-row { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-justify-content: space-between; justify-content: space-between; -webkit-align-items: center; align-items: center; padding: 8px 12px; border-top: 1px solid #f1f5f9; background: #ffffff; }
+    .item-row.sub-row { padding-left: 22px; border-top: 1px dashed #e2e8f0; }
+    .item-row.st-need { background: #fffbeb; }
+    .item-row.st-oos { background: #fef2f2; border-left: 4px solid #dc2626; }
+
+    .item-info { -webkit-flex: 1 1 200px; flex: 1 1 200px; padding-right: 8px; margin-bottom: 4px; }
+    .item-name { font-size: 15px; font-weight: 700; color: #0f172a; }
+    .sub-arrow { color: #64748b; margin-right: 5px; font-weight: 800; }
+    .item-meta { margin-top: 2px; }
+    .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 4px; margin-right: 4px; }
+    .b-size { background: #e2e8f0; color: #334155; }
+    .b-loc { background: #dbeafe; color: #1e40af; }
+    .b-custom { background: #ede9fe; color: #5b21b6; }
+    .b-oos { background: #dc2626; color: #ffffff; display: none; }
+
+    /* Edit Mode Row Actions */
+    .row-edit-btns { display: none; margin-top: 5px; }
+    body.edit-mode .row-edit-btns { display: block; }
+    .mini-del-btn { height: 30px; padding: 0 10px; border-radius: 6px; border: 1px solid #dc2626; background: #fee2e2; color: #991b1b; font-size: 12px; font-weight: 800; }
+
+    /* Controls */
+    .ctrls { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-flex-wrap: wrap; flex-wrap: wrap; gap: 5px; }
+    .c-grp { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; border-radius: 8px; padding: 2px 4px; border: 1px solid #cbd5e1; background: #f8fafc; }
+    .grp-have { border-color: #93c5fd; background: #eff6ff; }
+    .grp-need { border-color: #fcd34d; background: #fef3c7; }
+    .c-lbl { font-size: 10px; font-weight: 800; text-transform: uppercase; color: #475569; margin: 0 3px; }
+    .grp-have .c-lbl { color: #1e40af; }
+    .grp-need .c-lbl { color: #92400e; }
+
+    .step-btn { width: 38px; height: 40px; border-radius: 6px; border: 1px solid #94a3b8; background: #ffffff; color: #0f172a; font-size: 20px; font-weight: 800; line-height: 1; padding: 0; }
+    .step-btn:active { background: #cbd5e1; }
+    .num-in { width: 42px; height: 40px; margin: 0 2px; border: 1px solid #94a3b8; background: #ffffff; color: #0f172a; font-size: 16px; font-weight: 800; text-align: center; padding: 0; }
+    .cap-in { width: 40px; height: 40px; border: 1px solid #94a3b8; background: #ffffff; color: #0f172a; font-size: 15px; font-weight: 700; text-align: center; padding: 0; }
+
+    .oos-btn { height: 44px; padding: 0 11px; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; color: #64748b; font-size: 12px; font-weight: 800; }
+    .oos-btn.active { background: #dc2626; border-color: #b91c1c; color: #ffffff; }
+
+    /* Simplified Pick List Mode */
+    .pick-badge { display: none; height: 44px; padding: 0 14px; border-radius: 8px; border: 2px solid #f59e0b; background: #fef3c7; color: #92400e; font-size: 16px; font-weight: 900; -webkit-align-items: center; align-items: center; }
+    body.pick-mode .c-grp { display: none !important; }
+    body.pick-mode .pick-badge { display: -webkit-inline-flex; display: inline-flex; }
+    body.pick-mode .shelf-fill-btn, body.pick-mode .scan-shelf-btn { display: none !important; }
+
+    /* Empty & Footer */
+    .empty-box { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 28px 16px; text-align: center; margin-bottom: 16px; }
+    .empty-box h3 { margin: 0 0 6px; font-size: 17px; }
+    .empty-box p { margin: 0; color: #64748b; font-size: 14px; }
+
+    .ftr { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-justify-content: space-between; justify-content: space-between; gap: 10px; margin-top: 12px; }
+    .util-btn { -webkit-flex: 1 1 180px; flex: 1 1 180px; height: 46px; border-radius: 8px; border: 1px solid #94a3b8; background: #ffffff; color: #0f172a; font-size: 13px; font-weight: 800; }
+    .util-btn.warn { background: #dc2626; border-color: #b91c1c; color: #ffffff; }
+
+    /* Modal Overlay */
+    .modal-bg { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15, 23, 42, 0.75); z-index: 900; display: none; padding: 16px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    .modal-card { max-width: 560px; margin: 20px auto; background: #ffffff; border-radius: 12px; padding: 16px; border: 1px solid #cbd5e1; }
+    .modal-hdr { display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; -webkit-align-items: center; align-items: center; margin-bottom: 12px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; }
+    .modal-hdr h3 { margin: 0; font-size: 17px; font-weight: 800; }
+    .close-btn { height: 34px; padding: 0 12px; border-radius: 6px; border: 1px solid #94a3b8; background: #f1f5f9; font-weight: 800; }
+    .field-lbl { display: block; font-size: 12px; font-weight: 800; color: #334155; margin: 10px 0 4px; text-transform: uppercase; }
+    .txt-in { width: 100%; height: 42px; border: 1px solid #94a3b8; padding: 8px 10px; font-size: 16px; background: #ffffff; color: #0f172a; }
+    .txt-area { width: 100%; height: 110px; border: 1px solid #94a3b8; padding: 8px 10px; font-size: 13px; background: #f8fafc; color: #0f172a; }
+    .modal-btn { width: 100%; height: 44px; margin-top: 8px; border-radius: 8px; border: none; background: #2563eb; color: #ffffff; font-size: 14px; font-weight: 800; }
+    .modal-btn.sec { background: #0f172a; }
+    .modal-btn.grn { background: #16a34a; }
+
+    /* Photo Tap-to-Dot Shelf Scanner Modal */
+    .scan-card { max-width: 680px; margin: 10px auto; background: #ffffff; border-radius: 12px; padding: 12px; border: 1px solid #cbd5e1; }
+    .scan-hint { font-size: 12px; font-weight: 700; color: #334155; background: #f1f5f9; padding: 6px 10px; border-radius: 6px; margin-bottom: 8px; }
+    .scan-stage { position: relative; width: 100%; background: #0f172a; border-radius: 8px; overflow: hidden; text-align: center; min-height: 180px; border: 2px solid #334155; -webkit-user-select: none; user-select: none; }
+    .scan-img { display: block; width: 100%; height: auto; max-height: 54vh; object-fit: contain; margin: 0 auto; }
+    .scan-dot { position: absolute; width: 24px; height: 24px; margin-left: -12px; margin-top: -12px; border-radius: 50%; color: #ffffff; font-size: 11px; font-weight: 900; line-height: 20px; text-align: center; border: 2px solid #ffffff; box-shadow: 0 1px 4px rgba(0,0,0,0.65); pointer-events: none; }
+    .scan-bar { display: -webkit-flex; display: flex; gap: 6px; margin: 8px 0; }
+    .scan-act-btn { -webkit-flex: 1; flex: 1; height: 38px; border-radius: 8px; border: 1px solid #94a3b8; background: #f8fafc; color: #0f172a; font-size: 12px; font-weight: 800; }
+    .scan-act-btn:active { background: #e2e8f0; }
+    .scan-flavors { max-height: 28vh; overflow-y: auto; -webkit-overflow-scrolling: touch; border: 1px solid #cbd5e1; border-radius: 8px; margin-bottom: 8px; }
+    .scan-frow { display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; -webkit-align-items: center; align-items: center; padding: 8px 10px; border-bottom: 1px solid #e2e8f0; background: #ffffff; cursor: pointer; }
+    .scan-frow:last-child { border-bottom: none; }
+    .scan-frow.active { background: #eff6ff; box-shadow: inset 4px 0 0 #2563eb; }
+    .scan-fleft { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; gap: 8px; padding-right: 8px; }
+    .scan-swatch { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.25); -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+    .scan-fname { font-size: 13px; font-weight: 800; color: #0f172a; }
+    .scan-fmeta { font-size: 11px; color: #64748b; font-weight: 700; }
+    .scan-fcount { font-size: 13px; font-weight: 900; padding: 3px 9px; border-radius: 6px; background: #dbeafe; color: #1e40af; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+
+    /* Toast */
+    .toast { position: fixed; bottom: 18px; left: 50%; -webkit-transform: translateX(-50%); transform: translateX(-50%); background: #0f172a; color: #ffffff; padding: 10px 18px; border-radius: 20px; font-size: 13px; font-weight: 700; z-index: 1000; display: none; white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <div class="hdr">
+    <div class="hdr-top">
+      <div class="title-wrap">
+        <h1 class="hdr-title">Beer Cooler Restock</h1>
+        <span id="offlineBadge" class="offline-pill">Local</span>
+      </div>
+      <div class="stats-pill">
+        Total Need: <span id="totNeed" class="c-need">0</span> &nbsp;|&nbsp;
+        OOS: <span id="totOos" class="c-oos">0</span>
+      </div>
+    </div>
+
+    <div class="ctrl-row">
+      <div class="tabs">
+        <button type="button" id="tabAll" class="tab-btn active" onclick="setMode('all')">All Cooler</button>
+        <button type="button" id="tabPick" class="tab-btn" onclick="setMode('pick')">Pick List</button>
+        <button type="button" id="tabOos" class="tab-btn" onclick="setMode('oos')">OOS List</button>
+      </div>
+      <div class="search-box">
+        <input type="text" id="searchInput" class="search-in" placeholder="Search brand, flavor, size..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" oninput="onSearchInput()" onkeydown="onSearchKeyDown(event)">
+        <button type="button" id="searchClear" class="search-clr" onclick="clearSearch()">&times;</button>
+      </div>
+    </div>
+
+    <div class="tool-row">
+      <button type="button" id="btnEditMode" class="tool-btn" onclick="toggleEditMode()">+ Add / Edit Items</button>
+      <button type="button" id="btnBackupModal" class="tool-btn" onclick="openBackupModal()">Backup / Copy List</button>
+    </div>
+
+    <div id="searchStatusBar" class="search-bar">
+      <span id="searchStatusText">Searching all doors...</span>
+      <button type="button" id="jumpMatchBtn" class="jump-btn" onclick="jumpToFirstMatch()">Jump to First Match &darr;</button>
+    </div>
+
+    <div id="doorStrip" class="door-strip"></div>
+  </div>
+
+  <div class="main">
+    <div id="listRoot"></div>
+    <div id="emptyBox" class="empty-box is-hidden">
+      <h3 id="emptyTitle">No Matching Items</h3>
+      <p id="emptyText">No products matched your current filter.</p>
+    </div>
+
+    <div class="ftr">
+      <button type="button" id="resetBtn" class="util-btn warn" onclick="handleResetShift()">Reset Shift Counts (Keep MAX)</button>
+      <button type="button" id="clearMaxBtn" class="util-btn" onclick="handleClearMax()">Clear All MAX Capacities</button>
+    </div>
+  </div>
+
+  <!-- Add Item Modal -->
+  <div id="addModal" class="modal-bg">
+    <div class="modal-card">
+      <div class="modal-hdr">
+        <h3 id="addModalTitle">Add Item to Shelf</h3>
+        <button type="button" class="close-btn" onclick="closeModals()">Close</button>
+      </div>
+      <label class="field-lbl">Brand Name (Optional Header)</label>
+      <input type="text" id="addBrandIn" class="txt-in" placeholder="e.g. BeatBox or White Claw">
+      <label class="field-lbl">Item / Flavor Name *</label>
+      <input type="text" id="addNameIn" class="txt-in" placeholder="e.g. BeatBox Cherry Limeade">
+      <label class="field-lbl">Size / Pack *</label>
+      <input type="text" id="addSizeIn" class="txt-in" placeholder="e.g. 500ml Carton or 12-pack Cans">
+      <label class="field-lbl">Shelf MAX Capacity (Optional)</label>
+      <input type="tel" id="addMaxIn" class="txt-in" placeholder="e.g. 9">
+      <button type="button" class="modal-btn grn" onclick="saveNewCustomItem()">Save Item to Shelf</button>
+    </div>
+  </div>
+
+  <!-- Backup / Copy Modal -->
+  <div id="backupModal" class="modal-bg">
+    <div class="modal-card">
+      <div class="modal-hdr">
+        <h3>Copy Summary &amp; Backup Data</h3>
+        <button type="button" class="close-btn" onclick="closeModals()">Close</button>
+      </div>
+
+      <label class="field-lbl">1. Shift Pick &amp; OOS Text Summary (For Notes / Manager)</label>
+      <textarea id="summaryTxt" class="txt-area" readonly></textarea>
+      <button type="button" class="modal-btn" onclick="copyTextArea('summaryTxt', 'Pick & OOS summary copied!')">Copy Pick &amp; OOS Summary</button>
+
+      <label class="field-lbl">2. Backup / Restore MAX Capacities &amp; Custom Items</label>
+      <textarea id="backupJsonTxt" class="txt-area" placeholder="Paste backup code here to restore..."></textarea>
+      <button type="button" class="modal-btn sec" onclick="copyTextArea('backupJsonTxt', 'Backup code copied!')">Copy Backup Code</button>
+      <button type="button" class="modal-btn grn" onclick="restoreBackupJson()">Restore From Pasted Code</button>
+    </div>
+  </div>
+
+  <!-- Photo Tap-to-Dot Shelf Scanner Modal -->
+  <input type="file" id="shelfCamInput" accept="image/*" capture="environment" style="display:none" onchange="onShelfPhotoSelected(event)">
+  <div id="scanModal" class="modal-bg">
+    <div class="scan-card">
+      <div class="modal-hdr">
+        <h3 id="scanModalTitle">Tap-to-Count Shelf Photo</h3>
+        <button type="button" class="close-btn" onclick="closeModals()">Cancel</button>
+      </div>
+      <div class="scan-hint">1. Select a flavor below &nbsp;&rarr;&nbsp; 2. Tap each can/bottle in the photo to drop a numbered dot.</div>
+      <div id="scanStage" class="scan-stage" onclick="onScanImageTap(event)">
+        <img id="scanImg" class="scan-img" alt="Shelf Photo">
+        <div id="scanDotsLayer"></div>
+      </div>
+      <div class="scan-bar">
+        <button type="button" class="scan-act-btn" onclick="undoLastScanDot()">&#8630; Undo Last Dot</button>
+        <button type="button" class="scan-act-btn" onclick="clearScanDots()">Clear Dots</button>
+        <button type="button" class="scan-act-btn" onclick="retakeShelfPhoto()">&#128247; Retake Photo</button>
+      </div>
+      <div id="scanFlavorList" class="scan-flavors"></div>
+      <button type="button" class="modal-btn grn" onclick="applyScanCounts()">Apply Counts to Shelf (Update HAVE &amp; NEED)</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // Complete Cooler Inventory (Doors 2-14, Top-to-Bottom)
+    var BASE_DATA = [
+      { id: "d2", title: "Door 2 (Leftmost — Singles & Cartons)", shelves: [
+        { name: "Shelf 1 (Top — BeatBox)", items: [
+          { id: "d2_s1_1", brand: "BeatBox", name: "BeatBox Party Punch (Yellow)", size: "500ml Carton", sub: true },
+          { id: "d2_s1_2", brand: "BeatBox", name: "BeatBox Grape", size: "500ml Carton", sub: true },
+          { id: "d2_s1_3", brand: "BeatBox", name: "BeatBox Green Apple", size: "500ml Carton", sub: true },
+          { id: "d2_s1_4", brand: "BeatBox", name: "BeatBox Juicy Mango", size: "500ml Carton", sub: true },
+          { id: "d2_s1_5", brand: "BeatBox", name: "BeatBox Blue Razzberry", size: "500ml Carton", sub: true },
+          { id: "d2_s1_6", brand: "BeatBox", name: "BeatBox Peach Punch", size: "500ml Carton", sub: true },
+          { id: "d2_s1_7", brand: "BeatBox", name: "BeatBox Tropical Punch", size: "500ml Carton", sub: true },
+          { id: "d2_s1_8", brand: "BeatBox", name: "BeatBox Pink Lemonade", size: "500ml Carton", sub: true }
+        ]},
+        { name: "Shelf 2 (Mike's Harder & Clubtails)", items: [
+          { id: "d2_s2_1", brand: "Mike's Harder", name: "Mike's Harder Lemonade", size: "16oz Can", sub: true },
+          { id: "d2_s2_2", brand: "Mike's Harder", name: "Mike's Harder Black Cherry", size: "16oz Can", sub: true },
+          { id: "d2_s2_3", brand: "Mike's Harder", name: "Mike's Harder Strawberry Pineapple", size: "16oz Can", sub: true },
+          { id: "d2_s2_4", brand: "Mike's Harder", name: "Mike's Harder Cranberry", size: "16oz Can", sub: true },
+          { id: "d2_s2_5", brand: "Clubtails", name: "Clubtails Pink Lemonade", size: "16oz Can", sub: true },
+          { id: "d2_s2_6", brand: "Clubtails", name: "Clubtails Sunny Margarita", size: "16oz Can", sub: true },
+          { id: "d2_s2_7", brand: "Clubtails", name: "Clubtails Mango Margarita", size: "16oz Can", sub: true },
+          { id: "d2_s2_8", brand: "Clubtails", name: "Clubtails Bahama Mama", size: "16oz Can", sub: true }
+        ]},
+        { name: "Shelf 3 (Monaco Cocktails)", items: [
+          { id: "d2_s3_1", brand: "Monaco", name: "Monaco Citrus Rush", size: "12oz Can", sub: true },
+          { id: "d2_s3_2", brand: "Monaco", name: "Monaco Cranberry", size: "12oz Can", sub: true },
+          { id: "d2_s3_3", brand: "Monaco", name: "Monaco Blue Crush", size: "12oz Can", sub: true },
+          { id: "d2_s3_4", brand: "Monaco", name: "Monaco Mango Peach", size: "12oz Can", sub: true },
+          { id: "d2_s3_5", brand: "Monaco", name: "Monaco Lime Crush", size: "12oz Can", sub: true },
+          { id: "d2_s3_6", brand: "Monaco", name: "Monaco Tequila Lime Crush", size: "12oz Can", sub: true },
+          { id: "d2_s3_7", brand: "Monaco", name: "Monaco Sun Crush", size: "12oz Can", sub: true },
+          { id: "d2_s3_8", brand: "Monaco", name: "Monaco Purple Crush", size: "12oz Can", sub: true }
+        ]},
+        { name: "Shelf 4 (VMC, Happy Dad & Liquid Death)", items: [
+          { id: "d2_s4_1", brand: "VMC Tequila Cocktails", name: "VMC Margarita", size: "12oz Can", sub: true },
+          { id: "d2_s4_2", brand: "VMC Tequila Cocktails", name: "VMC Jamaica (Hibiscus)", size: "12oz Can", sub: true },
+          { id: "d2_s4_3", brand: "VMC Tequila Cocktails", name: "VMC Paloma", size: "12oz Can", sub: true },
+          { id: "d2_s4_4", brand: "", name: "Happy Dad Hard Seltzer (Assorted / Fruit Punch)", size: "12oz Can", sub: false },
+          { id: "d2_s4_5", brand: "", name: "Liquid Death (Severed Lime / Mango Chainsaw)", size: "19.2oz Can", sub: false }
+        ]},
+        { name: "Shelf 5 (Malt Liquor & Sol Chelada)", items: [
+          { id: "d2_s5_1", brand: "", name: "Olde English 800", size: "24oz Can", sub: false },
+          { id: "d2_s5_2", brand: "", name: "Mickey's Malt Liquor", size: "24oz Can", sub: false },
+          { id: "d2_s5_3", brand: "Steel Reserve", name: "Steel Reserve High Gravity (Blue)", size: "24oz Can", sub: true },
+          { id: "d2_s5_4", brand: "Steel Reserve", name: "Steel Reserve High Gravity (Black)", size: "24oz Can", sub: true },
+          { id: "d2_s5_5", brand: "Sol Chelada", name: "Sol Chelada Original", size: "24oz Can", sub: true },
+          { id: "d2_s5_6", brand: "Sol Chelada", name: "Sol Clamato / Mango", size: "24oz Can", sub: true }
+        ]},
+        { name: "Shelf 6 (Four Loko & Margaritas)", items: [
+          { id: "d2_s6_1", brand: "Four Loko", name: "Four Loko Gold", size: "23.5oz Can", sub: true },
+          { id: "d2_s6_2", brand: "Four Loko", name: "Four Loko Sour Apple", size: "23.5oz Can", sub: true },
+          { id: "d2_s6_3", brand: "Four Loko", name: "Four Loko Coco Loko", size: "23.5oz Can", sub: true },
+          { id: "d2_s6_4", brand: "Four Loko", name: "Four Loko Jungle Juice", size: "23.5oz Can", sub: true },
+          { id: "d2_s6_5", brand: "Four Loko", name: "Four Loko USA", size: "23.5oz Can", sub: true },
+          { id: "d2_s6_6", brand: "Four Loko", name: "Four Loko Fruit Punch", size: "23.5oz Can", sub: true },
+          { id: "d2_s6_7", brand: "", name: "Seagram's Escapes / Margarita", size: "23.5oz Can", sub: false },
+          { id: "d2_s6_8", brand: "", name: "Clubtails Screwdriver / Margarita", size: "24oz Can", sub: false }
+        ]},
+        { name: "Shelf 7 (Bottom — Tallboys)", items: [
+          { id: "d2_s7_1", brand: "", name: "Michelob Ultra Super Lyte / Bud Light Seltzer", size: "25oz Can", sub: false },
+          { id: "d2_s7_2", brand: "", name: "Kona Big Wave", size: "24oz Can", sub: false },
+          { id: "d2_s7_3", brand: "", name: "Mike's Harder (Assorted Tallboys)", size: "23.5oz Can", sub: false },
+          { id: "d2_s7_4", brand: "", name: "Twisted Tea Half & Half", size: "24oz Can", sub: false }
+        ]}
+      ]},
+      { id: "d3", title: "Door 3 (Seltzers & Flavored Malt Singles)", shelves: [
+        { name: "Shelf 1 (Top — Vodka Seltzers)", items: [
+          { id: "d3_s1_1", brand: "NÜTRL", name: "NÜTRL Orange", size: "12oz Can", sub: true },
+          { id: "d3_s1_2", brand: "NÜTRL", name: "NÜTRL Pineapple", size: "12oz Can", sub: true },
+          { id: "d3_s1_3", brand: "Absolut", name: "Absolut Vodka & Sprite / Pineapple", size: "12oz Can", sub: true },
+          { id: "d3_s1_4", brand: "-196 Vodka Seltzer", name: "-196 Grapefruit", size: "12oz Can", sub: true },
+          { id: "d3_s1_5", brand: "-196 Vodka Seltzer", name: "-196 Lemon", size: "12oz Can", sub: true },
+          { id: "d3_s1_6", brand: "High Noon Sun Sips", name: "High Noon Peach", size: "12oz Can", sub: true },
+          { id: "d3_s1_7", brand: "High Noon Sun Sips", name: "High Noon Pineapple", size: "12oz Can", sub: true },
+          { id: "d3_s1_8", brand: "High Noon Sun Sips", name: "High Noon Watermelon", size: "12oz Can", sub: true },
+          { id: "d3_s1_9", brand: "High Noon Sun Sips", name: "High Noon Black Cherry", size: "12oz Can", sub: true }
+        ]},
+        { name: "Shelf 2 (Malibu, Sun Cruiser & Long Drink)", items: [
+          { id: "d3_s2_1", brand: "", name: "Malibu Splash / Rum Punch", size: "12oz Can", sub: false },
+          { id: "d3_s2_2", brand: "Sun Cruiser", name: "Sun Cruiser Classic Iced Tea", size: "12oz Can", sub: true },
+          { id: "d3_s2_3", brand: "Sun Cruiser", name: "Sun Cruiser Lemonade", size: "12oz Can", sub: true },
+          { id: "d3_s2_4", brand: "Sun Cruiser", name: "Sun Cruiser Peach", size: "12oz Can", sub: true },
+          { id: "d3_s2_5", brand: "The Long Drink", name: "Long Drink Traditional Citrus (Blue)", size: "12oz Can", sub: true },
+          { id: "d3_s2_6", brand: "The Long Drink", name: "Long Drink Zero Sugar (White)", size: "12oz Can", sub: true }
+        ]},
+        { name: "Shelf 3 (White Claw)", items: [
+          { id: "d3_s3_1", brand: "White Claw Hard Seltzer", name: "White Claw Black Cherry", size: "19.2oz Can", sub: true },
+          { id: "d3_s3_2", brand: "White Claw Hard Seltzer", name: "White Claw Mango", size: "19.2oz Can", sub: true },
+          { id: "d3_s3_3", brand: "White Claw Hard Seltzer", name: "White Claw Natural Lime", size: "19.2oz Can", sub: true },
+          { id: "d3_s3_4", brand: "White Claw Hard Seltzer", name: "White Claw Ruby Grapefruit", size: "19.2oz Can", sub: true },
+          { id: "d3_s3_5", brand: "White Claw Surge", name: "White Claw Surge Blood Orange", size: "19.2oz Can", sub: true },
+          { id: "d3_s3_6", brand: "White Claw Surge", name: "White Claw Surge Cranberry", size: "19.2oz Can", sub: true },
+          { id: "d3_s3_7", brand: "White Claw Surge", name: "White Claw Surge Blackberry", size: "19.2oz Can", sub: true }
+        ]},
+        { name: "Shelf 4 (White Claw Surge & Truly)", items: [
+          { id: "d3_s4_1", brand: "", name: "White Claw Surge (Assorted)", size: "19.2oz Can", sub: false },
+          { id: "d3_s4_2", brand: "Truly Hard Seltzer", name: "Truly Wild Berry", size: "24oz Can", sub: true },
+          { id: "d3_s4_3", brand: "Truly Hard Seltzer", name: "Truly Pineapple", size: "24oz Can", sub: true },
+          { id: "d3_s4_4", brand: "Truly Hard Seltzer", name: "Truly Strawberry Lemonade", size: "24oz Can", sub: true },
+          { id: "d3_s4_5", brand: "Truly Hard Seltzer", name: "Truly Watermelon Kiwi", size: "24oz Can", sub: true },
+          { id: "d3_s4_6", brand: "Truly Hard Seltzer", name: "Truly Citrus Squeeze", size: "24oz Can", sub: true }
+        ]},
+        { name: "Shelf 5 (Twisted Tea & Smirnoff Smash)", items: [
+          { id: "d3_s5_1", brand: "Twisted Tea", name: "Twisted Tea Extreme Lemon", size: "24oz Can", sub: true },
+          { id: "d3_s5_2", brand: "Twisted Tea", name: "Twisted Tea Extreme Blue Razz", size: "24oz Can", sub: true },
+          { id: "d3_s5_3", brand: "Twisted Tea", name: "Twisted Tea Original", size: "24oz Can", sub: true },
+          { id: "d3_s5_4", brand: "Twisted Tea", name: "Twisted Tea Half & Half", size: "24oz Can", sub: true },
+          { id: "d3_s5_5", brand: "Twisted Tea", name: "Twisted Tea Peach", size: "24oz Can", sub: true },
+          { id: "d3_s5_6", brand: "", name: "Smirnoff Ice Smash Strawberry Lemon", size: "23.5oz Can", sub: false }
+        ]},
+        { name: "Shelf 6 (Seagram's & Smirnoff Smash)", items: [
+          { id: "d3_s6_1", brand: "Seagram's Escapes", name: "Seagram's Jamaican Me Happy", size: "23.5oz Can", sub: true },
+          { id: "d3_s6_2", brand: "Seagram's Escapes", name: "Seagram's Calypso Colada", size: "23.5oz Can", sub: true },
+          { id: "d3_s6_3", brand: "Seagram's Escapes", name: "Seagram's Wild Berries", size: "23.5oz Can", sub: true },
+          { id: "d3_s6_4", brand: "Smirnoff Ice Smash", name: "Smirnoff Smash Red, White & Berry", size: "23.5oz Can", sub: true },
+          { id: "d3_s6_5", brand: "Smirnoff Ice Smash", name: "Smirnoff Smash Blue Raspberry", size: "23.5oz Can", sub: true },
+          { id: "d3_s6_6", brand: "Smirnoff Ice Smash", name: "Smirnoff Smash Peach Mango", size: "23.5oz Can", sub: true }
+        ]},
+        { name: "Shelf 7 (Bottom — Glass Bottles & Hard Mtn Dew)", items: [
+          { id: "d3_s7_1", brand: "Smirnoff Ice (Bottles)", name: "Smirnoff Ice Original", size: "24oz Bottle", sub: true },
+          { id: "d3_s7_2", brand: "Smirnoff Ice (Bottles)", name: "Smirnoff Ice Green Apple", size: "24oz Bottle", sub: true },
+          { id: "d3_s7_3", brand: "Smirnoff Ice (Bottles)", name: "Smirnoff Ice Screwdriver / Pineapple", size: "24oz Bottle", sub: true },
+          { id: "d3_s7_4", brand: "Smirnoff Ice (Bottles)", name: "Smirnoff Ice Red, White & Berry", size: "24oz Bottle", sub: true },
+          { id: "d3_s7_5", brand: "Hard Mtn Dew", name: "Hard Mtn Dew Original", size: "24oz Can", sub: true },
+          { id: "d3_s7_6", brand: "Hard Mtn Dew", name: "Hard Mtn Dew Baja Blast", size: "24oz Can", sub: true }
+        ]}
+      ]},
+      { id: "d4", title: "Door 4 (Craft Beer & Tallboys)", shelves: [
+        { name: "Shelf 1 (Top — Craft Tallboys)", items: [
+          { id: "d4_s1_1", brand: "Beer Hug", name: "Beer Hug Tropical IPA", size: "19.2oz Can", sub: true },
+          { id: "d4_s1_2", brand: "Beer Hug", name: "Beer Hug Imperial IPA", size: "19.2oz Can", sub: true },
+          { id: "d4_s1_3", brand: "Beer Hug", name: "Beer Hug Hazy IPA", size: "19.2oz Can", sub: true },
+          { id: "d4_s1_4", brand: "", name: "Sierra Nevada Hazy Little Thing", size: "19.2oz Can", sub: false },
+          { id: "d4_s1_5", brand: "", name: "Firestone Walker Mind Haze IPA", size: "19.2oz Can", sub: false },
+          { id: "d4_s1_6", brand: "", name: "Voodoo Ranger Juice Force / Fruit Force", size: "19.2oz Can", sub: false }
+        ]},
+        { name: "Shelf 2 (Craft IPA & Pale Ale Tallboys)", items: [
+          { id: "d4_s2_1", brand: "", name: "Stone IPA / Delicious IPA", size: "19.2oz Can", sub: false },
+          { id: "d4_s2_2", brand: "", name: "Samuel Adams Cherry Wheat / Boston Lager", size: "19.2oz Can", sub: false },
+          { id: "d4_s2_3", brand: "Lagunitas", name: "Lagunitas IPA", size: "19.2oz Can", sub: true },
+          { id: "d4_s2_4", brand: "Lagunitas", name: "Lagunitas A Little Sumpin' Sumpin'", size: "19.2oz Can", sub: true },
+          { id: "d4_s2_5", brand: "Lagunitas", name: "Lagunitas Maximus", size: "19.2oz Can", sub: true },
+          { id: "d4_s2_6", brand: "Sierra Nevada", name: "Sierra Nevada Pale Ale", size: "19.2oz Can", sub: true },
+          { id: "d4_s2_7", brand: "Sierra Nevada", name: "Sierra Nevada Torpedo Extra IPA", size: "19.2oz Can", sub: true },
+          { id: "d4_s2_8", brand: "", name: "Golden Road Mango Cart / Wolf Pup", size: "19.2oz Can", sub: false }
+        ]},
+        { name: "Shelf 3 (Voodoo Ranger & Elysian)", items: [
+          { id: "d4_s3_1", brand: "New Belgium Voodoo Ranger", name: "Voodoo Ranger Imperial IPA", size: "19.2oz Can", sub: true },
+          { id: "d4_s3_2", brand: "New Belgium Voodoo Ranger", name: "Voodoo Ranger Juicy Haze", size: "19.2oz Can", sub: true },
+          { id: "d4_s3_3", brand: "New Belgium Voodoo Ranger", name: "Voodoo Ranger Tropic Force", size: "19.2oz Can", sub: true },
+          { id: "d4_s3_4", brand: "Elysian", name: "Elysian Space Dust IPA", size: "19.2oz Can", sub: true },
+          { id: "d4_s3_5", brand: "Elysian", name: "Elysian Contact Haze", size: "19.2oz Can", sub: true }
+        ]},
+        { name: "Shelf 4 (Blue Moon & 805 Tallboys)", items: [
+          { id: "d4_s4_1", brand: "", name: "Blue Moon Belgian White", size: "24oz Can", sub: false },
+          { id: "d4_s4_2", brand: "Firestone Walker 805", name: "805 Original", size: "24oz Can", sub: true },
+          { id: "d4_s4_3", brand: "Firestone Walker 805", name: "805 Cerveza", size: "24oz Can", sub: true },
+          { id: "d4_s4_4", brand: "Firestone Walker 805", name: "805 Michelada (Red / Dark)", size: "24oz Can", sub: true },
+          { id: "d4_s4_5", brand: "", name: "Alaskan Amber / Golden Road Mango Cart", size: "24oz Can", sub: false }
+        ]},
+        { name: "Shelf 5 (Domestic Value Tallboys)", items: [
+          { id: "d4_s5_1", brand: "", name: "Natural Ice", size: "25oz Can", sub: false },
+          { id: "d4_s5_2", brand: "", name: "Natural Light", size: "25oz Can", sub: false },
+          { id: "d4_s5_3", brand: "", name: "Hurricane High Gravity", size: "25oz Can", sub: false },
+          { id: "d4_s5_4", brand: "", name: "Miller High Life", size: "24oz Can", sub: false },
+          { id: "d4_s5_5", brand: "", name: "Tecate", size: "24oz Can", sub: false },
+          { id: "d4_s5_6", brand: "", name: "Bud Light Platinum", size: "25oz Can", sub: false },
+          { id: "d4_s5_7", brand: "", name: "Bud Light", size: "25oz Can", sub: false }
+        ]},
+        { name: "Shelf 6 (Premium & Value Tallboys)", items: [
+          { id: "d4_s6_1", brand: "", name: "Michelob Ultra Super Lyte", size: "25oz Can", sub: false },
+          { id: "d4_s6_2", brand: "", name: "Heineken", size: "24oz Can", sub: false },
+          { id: "d4_s6_3", brand: "", name: "Stella Artois", size: "24oz Can", sub: false },
+          { id: "d4_s6_4", brand: "", name: "Michelob Ultra", size: "25oz Can", sub: false },
+          { id: "d4_s6_5", brand: "", name: "Colt 45 Malt Liquor", size: "24oz Can", sub: false },
+          { id: "d4_s6_6", brand: "", name: "Busch", size: "25oz Can", sub: false },
+          { id: "d4_s6_7", brand: "", name: "Busch Light", size: "25oz Can", sub: false }
+        ]},
+        { name: "Shelf 7 (Bottom — Foster's & Single Bottles)", items: [
+          { id: "d4_s7_1", brand: "Foster's", name: "Foster's Lager (Blue Oil Can)", size: "25.4oz Can", sub: true },
+          { id: "d4_s7_2", brand: "Foster's", name: "Foster's Premium Ale (Green Oil Can)", size: "25.4oz Can", sub: true },
+          { id: "d4_s7_3", brand: "", name: "Guinness Draught", size: "Single Bottle", sub: false },
+          { id: "d4_s7_4", brand: "", name: "Stella Artois", size: "Single Bottle", sub: false },
+          { id: "d4_s7_5", brand: "", name: "Dos Equis Lager", size: "Single Bottle", sub: false },
+          { id: "d4_s7_6", brand: "", name: "Heineken", size: "Single Bottle", sub: false }
+        ]}
+      ]},
+      { id: "d5", title: "Door 5 (Tallboys, Cheladas & Import Singles)", shelves: [
+        { name: "Shelf 1 (Top — Domestic Tallboys)", items: [
+          { id: "d5_s1_1", brand: "", name: "Bud Ice", size: "25oz Can", sub: false },
+          { id: "d5_s1_2", brand: "", name: "Miller Lite", size: "24oz Can", sub: false },
+          { id: "d5_s1_3", brand: "", name: "Miller Genuine Draft / High Life", size: "24oz Can", sub: false },
+          { id: "d5_s1_4", brand: "", name: "Bud Light", size: "25oz Can", sub: false },
+          { id: "d5_s1_5", brand: "", name: "Coors Light", size: "24oz Can", sub: false },
+          { id: "d5_s1_6", brand: "", name: "Pabst Blue Ribbon", size: "24oz Can", sub: false }
+        ]},
+        { name: "Shelf 2 (Mexican Import Tallboys)", items: [
+          { id: "d5_s2_1", brand: "", name: "Modelo Especial", size: "24oz Can", sub: false },
+          { id: "d5_s2_2", brand: "", name: "Modelo Negra", size: "24oz Can", sub: false },
+          { id: "d5_s2_3", brand: "", name: "Corona Premier", size: "24oz Can", sub: false },
+          { id: "d5_s2_4", brand: "", name: "Corona Extra", size: "24oz Can", sub: false },
+          { id: "d5_s2_5", brand: "", name: "Corona Familiar", size: "24oz Can", sub: false },
+          { id: "d5_s2_6", brand: "", name: "Pacifico Clara", size: "24oz Can", sub: false }
+        ]},
+        { name: "Shelf 3 (Modelo Cheladas)", items: [
+          { id: "d5_s3_1", brand: "Modelo Chelada", name: "Modelo Chelada Especial (Original)", size: "24oz Can", sub: true },
+          { id: "d5_s3_2", brand: "Modelo Chelada", name: "Modelo Chelada Fresa Picante (Strawberry)", size: "24oz Can", sub: true },
+          { id: "d5_s3_3", brand: "Modelo Chelada", name: "Modelo Chelada Tamarindo Picante", size: "24oz Can", sub: true },
+          { id: "d5_s3_4", brand: "Modelo Chelada", name: "Modelo Chelada Sandía Picante (Watermelon)", size: "24oz Can", sub: true },
+          { id: "d5_s3_5", brand: "Modelo Chelada", name: "Modelo Chelada Piña Picante (Pineapple)", size: "24oz Can", sub: true },
+          { id: "d5_s3_6", brand: "Modelo Chelada", name: "Modelo Chelada Limón y Sal", size: "24oz Can", sub: true },
+          { id: "d5_s3_7", brand: "", name: "Corona Extra", size: "24oz Can", sub: false }
+        ]},
+        { name: "Shelf 4 (16oz Pints & More Cheladas)", items: [
+          { id: "d5_s4_1", brand: "", name: "Miller Lite", size: "16oz Can", sub: false },
+          { id: "d5_s4_2", brand: "", name: "Coors Light", size: "16oz Can", sub: false },
+          { id: "d5_s4_3", brand: "Modelo Chelada (More)", name: "Modelo Chelada Mango y Chile", size: "24oz Can", sub: true },
+          { id: "d5_s4_4", brand: "Modelo Chelada (More)", name: "Modelo Chelada Naranja Picante", size: "24oz Can", sub: true },
+          { id: "d5_s4_5", brand: "Modelo Chelada (More)", name: "Modelo Chelada Spiced / Variety", size: "24oz Can", sub: true }
+        ]},
+        { name: "Shelf 5 (Bud Cheladas & Dos Equis)", items: [
+          { id: "d5_s5_1", brand: "Bud Chelada", name: "Budweiser Chelada", size: "25oz Can", sub: true },
+          { id: "d5_s5_2", brand: "Bud Chelada", name: "Bud Light Chelada", size: "25oz Can", sub: true },
+          { id: "d5_s5_3", brand: "Bud Chelada", name: "Bud Light Clamato Picante", size: "25oz Can", sub: true },
+          { id: "d5_s5_4", brand: "Bud Chelada", name: "Bud Light Chelada Mango / Lime", size: "25oz Can", sub: true },
+          { id: "d5_s5_5", brand: "", name: "Dos Equis Lager", size: "24oz Can", sub: false },
+          { id: "d5_s5_6", brand: "", name: "Michelob Ultra", size: "25oz Can", sub: false }
+        ]},
+        { name: "Shelf 6 (Single Import Bottles)", items: [
+          { id: "d5_s6_1", brand: "", name: "Modelo Especial", size: "Single Bottle", sub: false },
+          { id: "d5_s6_2", brand: "", name: "Modelo Negra", size: "Single Bottle", sub: false },
+          { id: "d5_s6_3", brand: "", name: "Corona Extra", size: "Single Bottle", sub: false },
+          { id: "d5_s6_4", brand: "", name: "Victoria", size: "Single Bottle", sub: false },
+          { id: "d5_s6_5", brand: "", name: "Pacifico Clara", size: "Single Bottle", sub: false },
+          { id: "d5_s6_6", brand: "", name: "Natural Light (Bottom Right)", size: "12-pack Cans", sub: false }
+        ]},
+        { name: "Shelf 7 (Bottom — Single Bottles)", items: [
+          { id: "d5_s7_1", brand: "", name: "Sol", size: "Single Bottle", sub: false },
+          { id: "d5_s7_2", brand: "", name: "Tecate Original", size: "Single Bottle", sub: false },
+          { id: "d5_s7_3", brand: "", name: "Tecate Light", size: "Single Bottle", sub: false },
+          { id: "d5_s7_4", brand: "", name: "Miller High Life", size: "Single Bottle", sub: false }
+        ]}
+      ]},
+      { id: "d6", title: "Door 6 (Multi-Packs: Imports & Domestics)", shelves: [
+        { name: "Shelf 1 (Top — 12-Pack Cans)", items: [
+          { id: "d6_s1_1", brand: "", name: "Pacifico Clara", size: "12-pack Cans", sub: false },
+          { id: "d6_s1_2", brand: "", name: "Corona Extra", size: "12-pack Cans", sub: false },
+          { id: "d6_s1_3", brand: "", name: "Tecate Original", size: "12-pack Cans", sub: false },
+          { id: "d6_s1_4", brand: "", name: "Tecate Light", size: "12-pack Cans", sub: false }
+        ]},
+        { name: "Shelf 2 (12-Pack Cans)", items: [
+          { id: "d6_s2_1", brand: "", name: "Modelo Chelada (Multi-pack)", size: "12-pack Cans", sub: false },
+          { id: "d6_s2_2", brand: "", name: "Modelo Especial", size: "12-pack Cans", sub: false },
+          { id: "d6_s2_3", brand: "", name: "Coors Light", size: "12-pack Cans", sub: false },
+          { id: "d6_s2_4", brand: "", name: "Miller Lite", size: "12-pack Cans", sub: false }
+        ]},
+        { name: "Shelf 3 (12-Pack Cans)", items: [
+          { id: "d6_s3_1", brand: "", name: "Budweiser", size: "12-pack Cans", sub: false },
+          { id: "d6_s3_2", brand: "", name: "Bud Light", size: "12-pack Cans", sub: false },
+          { id: "d6_s3_3", brand: "", name: "Michelob Ultra", size: "12-pack Cans", sub: false }
+        ]},
+        { name: "Shelf 4 (6-Pack Bottles)", items: [
+          { id: "d6_s4_1", brand: "Guinness", name: "Guinness Extra Stout", size: "6-pack Bottles", sub: true },
+          { id: "d6_s4_2", brand: "Guinness", name: "Guinness Draught", size: "6-pack Bottles", sub: true },
+          { id: "d6_s4_3", brand: "", name: "Kona Big Wave Golden Ale", size: "6-pack Bottles", sub: false },
+          { id: "d6_s4_4", brand: "", name: "Pilsner Urquell", size: "6-pack Bottles", sub: false },
+          { id: "d6_s4_5", brand: "", name: "O'Doul's Non-Alcoholic", size: "6-pack Bottles", sub: false }
+        ]},
+        { name: "Shelf 5 (Heineken & Modelo Oro)", items: [
+          { id: "d6_s5_1", brand: "Heineken", name: "Heineken Original", size: "6-pack Cans", sub: true },
+          { id: "d6_s5_2", brand: "Heineken", name: "Heineken Original", size: "6-pack Bottles", sub: true },
+          { id: "d6_s5_3", brand: "Heineken", name: "Heineken Silver", size: "6-pack Bottles", sub: true },
+          { id: "d6_s5_4", brand: "Heineken", name: "Heineken Original", size: "12-pack Bottles", sub: true },
+          { id: "d6_s5_5", brand: "", name: "Modelo Oro", size: "12-pack Cans", sub: false }
+        ]},
+        { name: "Shelf 6 (Bottom — 12-Packs)", items: [
+          { id: "d6_s6_1", brand: "", name: "Stella Artois", size: "12-pack Bottles", sub: false },
+          { id: "d6_s6_2", brand: "", name: "Heineken", size: "12-pack Bottles", sub: false },
+          { id: "d6_s6_3", brand: "", name: "Modelo Oro", size: "12-pack Bottles", sub: false }
+        ]}
+      ]},
+      { id: "d7", title: "Door 7 (Modelo Headquarters)", shelves: [
+        { name: "Shelf 1 (Top — 4 & 6-Packs)", items: [
+          { id: "d7_s1_1", brand: "Modelo", name: "Modelo Especial", size: "4-pack 16oz Cans", sub: true },
+          { id: "d7_s1_2", brand: "Modelo", name: "Modelo Especial", size: "6-pack Bottles", sub: true },
+          { id: "d7_s1_3", brand: "Modelo", name: "Modelo Negra", size: "6-pack Bottles", sub: true }
+        ]},
+        { name: "Shelf 2 (12-Pack Cans)", items: [
+          { id: "d7_s2_1", brand: "Modelo (12-Pack Cans)", name: "Modelo Especial", size: "12-pack Cans", sub: true },
+          { id: "d7_s2_2", brand: "Modelo (12-Pack Cans)", name: "Modelo Chelada Variety / Tamarindo", size: "12-pack Cans", sub: true },
+          { id: "d7_s2_3", brand: "Modelo (12-Pack Cans)", name: "Modelo Chelada Limón y Sal", size: "12-pack Cans", sub: true },
+          { id: "d7_s2_4", brand: "Modelo (12-Pack Cans)", name: "Modelo Oro", size: "12-pack Cans", sub: true }
+        ]},
+        { name: "Shelf 3 (12-Pack Bottles)", items: [
+          { id: "d7_s3_1", brand: "", name: "Modelo Especial", size: "12-pack Bottles", sub: false },
+          { id: "d7_s3_2", brand: "", name: "Modelo Negra", size: "12-pack Bottles", sub: false }
+        ]},
+        { name: "Shelf 4 (12-Pack Bottles — Lower Row)", items: [
+          { id: "d7_s4_1", brand: "", name: "Modelo Especial (Lower Row)", size: "12-pack Bottles", sub: false },
+          { id: "d7_s4_2", brand: "", name: "Modelo Negra (Lower Row)", size: "12-pack Bottles", sub: false }
+        ]},
+        { name: "Shelf 5 (18 & 24-Pack Bottles)", items: [
+          { id: "d7_s5_1", brand: "", name: "Modelo Especial", size: "18-pack Bottles", sub: false },
+          { id: "d7_s5_2", brand: "", name: "Modelo Especial", size: "24-pack Bottles", sub: false },
+          { id: "d7_s5_3", brand: "", name: "Modelito Especial (Mini Bottles)", size: "24-pack 7oz Bottles", sub: false }
+        ]},
+        { name: "Shelf 6 (Bottom — Cases)", items: [
+          { id: "d7_s6_1", brand: "", name: "Modelo Especial", size: "18-pack Cans", sub: false },
+          { id: "d7_s6_2", brand: "", name: "Modelo Especial", size: "24-pack Cans", sub: false }
+        ]}
+      ]},
+      { id: "d8", title: "Door 8 (Corona Headquarters)", shelves: [
+        { name: "Shelf 1 (Top — 6-Pack Bottles)", items: [
+          { id: "d8_s1_1", brand: "", name: "Modelo Especial (Red / Special)", size: "6-pack Bottles", sub: false },
+          { id: "d8_s1_2", brand: "Corona (6-Pack Bottles)", name: "Coronita Extra (Mini Bottles)", size: "6-pack 7oz Bottles", sub: true },
+          { id: "d8_s1_3", brand: "Corona (6-Pack Bottles)", name: "Corona Extra", size: "6-pack Bottles", sub: true },
+          { id: "d8_s1_4", brand: "Corona (6-Pack Bottles)", name: "Corona Light", size: "6-pack Bottles", sub: true },
+          { id: "d8_s1_5", brand: "Corona (6-Pack Bottles)", name: "Corona Familiar", size: "6-pack Bottles", sub: true }
+        ]},
+        { name: "Shelf 2 (12-Pack Cans)", items: [
+          { id: "d8_s2_1", brand: "Corona (12-Pack Cans)", name: "Corona Light", size: "12-pack Cans", sub: true },
+          { id: "d8_s2_2", brand: "Corona (12-Pack Cans)", name: "Corona Premier", size: "12-pack Cans", sub: true },
+          { id: "d8_s2_3", brand: "Corona (12-Pack Cans)", name: "Corona Extra", size: "12-pack Cans", sub: true }
+        ]},
+        { name: "Shelf 3 (12-Pack Bottles)", items: [
+          { id: "d8_s3_1", brand: "Corona (12-Pack Bottles)", name: "Corona Premier", size: "12-pack Bottles", sub: true },
+          { id: "d8_s3_2", brand: "Corona (12-Pack Bottles)", name: "Corona Light", size: "12-pack Bottles", sub: true },
+          { id: "d8_s3_3", brand: "Corona (12-Pack Bottles)", name: "Corona Familiar", size: "12-pack Bottles", sub: true }
+        ]},
+        { name: "Shelf 4 (Corona Extra Cases)", items: [
+          { id: "d8_s4_1", brand: "", name: "Corona Extra", size: "24-pack Bottles", sub: false },
+          { id: "d8_s4_2", brand: "", name: "Corona Extra", size: "12-pack Bottles", sub: false }
+        ]},
+        { name: "Shelf 5 (Corona Sunbrew & Victoria)", items: [
+          { id: "d8_s5_1", brand: "", name: "Corona Sunbrew / Extra", size: "12-pack Bottles", sub: false },
+          { id: "d8_s5_2", brand: "Victoria", name: "Victoria", size: "12-pack Bottles", sub: true },
+          { id: "d8_s5_3", brand: "Victoria", name: "Victoria", size: "6-pack Bottles", sub: true }
+        ]},
+        { name: "Shelf 6 (Bottom — Cases)", items: [
+          { id: "d8_s6_1", brand: "", name: "Corona Extra", size: "18-pack Bottles", sub: false },
+          { id: "d8_s6_2", brand: "", name: "Coronita Extra (Mini Bottles)", size: "24-pack 7oz Bottles", sub: false }
+        ]}
+      ]},
+      { id: "d9", title: "Door 9 (Mexican Imports, 805 & Blue Moon)", shelves: [
+        { name: "Shelf 1 (Top — 6-Pack Bottles)", items: [
+          { id: "d9_s1_1", brand: "", name: "Corona Extra / Sunbrew", size: "6-pack Bottles", sub: false },
+          { id: "d9_s1_2", brand: "", name: "Pacifico Clara", size: "6-pack Bottles", sub: false },
+          { id: "d9_s1_3", brand: "Dos Equis", name: "Dos Equis Ambar", size: "6-pack Bottles", sub: true },
+          { id: "d9_s1_4", brand: "Dos Equis", name: "Dos Equis Lager", size: "6-pack Bottles", sub: true }
+        ]},
+        { name: "Shelf 2 (Firestone Walker 805)", items: [
+          { id: "d9_s2_1", brand: "Firestone Walker 805", name: "805 Original", size: "6-pack Bottles", sub: true },
+          { id: "d9_s2_2", brand: "Firestone Walker 805", name: "805 Original", size: "12-pack Bottles", sub: true },
+          { id: "d9_s2_3", brand: "Firestone Walker 805", name: "805 Cerveza", size: "12-pack Cans", sub: true }
+        ]},
+        { name: "Shelf 3 (Bohemia, Tecate & Heineken)", items: [
+          { id: "d9_s3_1", brand: "", name: "Bohemia", size: "6-pack Bottles", sub: false },
+          { id: "d9_s3_2", brand: "Tecate", name: "Tecate Original", size: "18-pack Cans", sub: true },
+          { id: "d9_s3_3", brand: "Tecate", name: "Tecate Light", size: "18-pack Cans", sub: true },
+          { id: "d9_s3_4", brand: "", name: "Heineken", size: "12-pack Cans", sub: false }
+        ]},
+        { name: "Shelf 4 (12-Pack Import Bottles)", items: [
+          { id: "d9_s4_1", brand: "", name: "Bohemia", size: "12-pack Bottles", sub: false },
+          { id: "d9_s4_2", brand: "", name: "Dos Equis Lager", size: "12-pack Bottles", sub: false }
+        ]},
+        { name: "Shelf 5 (Pacifico & Blue Moon)", items: [
+          { id: "d9_s5_1", brand: "", name: "Pacifico Clara", size: "12-pack Bottles", sub: false },
+          { id: "d9_s5_2", brand: "", name: "Pacifico Clara", size: "18-pack Cans", sub: false },
+          { id: "d9_s5_3", brand: "Blue Moon", name: "Blue Moon Belgian White", size: "12-pack Bottles", sub: true },
+          { id: "d9_s5_4", brand: "Blue Moon", name: "Blue Moon Belgian White", size: "6-pack Bottles", sub: true }
+        ]},
+        { name: "Shelf 6 (Bottom — 12-Pack Cans)", items: [
+          { id: "d9_s6_1", brand: "", name: "Pacifico Clara", size: "12-pack Cans", sub: false },
+          { id: "d9_s6_2", brand: "Blue Moon (Cans)", name: "Blue Moon Belgian White", size: "12-pack Cans", sub: true },
+          { id: "d9_s6_3", brand: "Blue Moon (Cans)", name: "Blue Moon Variety Pack", size: "12-pack Cans", sub: true }
+        ]}
+      ]},
+      { id: "d10", title: "Door 10 (Craft Beer 6-Packs & 12-Packs)", shelves: [
+        { name: "Shelf 1 (Top — Craft IPA 6-Packs)", items: [
+          { id: "d10_s1_1", brand: "", name: "Lagunitas Maximus Colossal IPA", size: "6-pack Bottles", sub: false },
+          { id: "d10_s1_2", brand: "Voodoo Ranger", name: "Voodoo Ranger Imperial IPA", size: "6-pack Bottles", sub: true },
+          { id: "d10_s1_3", brand: "Voodoo Ranger", name: "Voodoo Ranger Juice Force / Sweet Ride", size: "6-pack Bottles", sub: true }
+        ]},
+        { name: "Shelf 2 (Victory, Asahi & Sapporo)", items: [
+          { id: "d10_s2_1", brand: "Victory", name: "Victory Golden Monkey", size: "6-pack Bottles", sub: true },
+          { id: "d10_s2_2", brand: "Victory", name: "Victory Sour Monkey / Berry Monkey", size: "6-pack Bottles", sub: true },
+          { id: "d10_s2_3", brand: "", name: "Asahi Super Dry", size: "6-pack Bottles", sub: false },
+          { id: "d10_s2_4", brand: "", name: "Sapporo Premium Beer", size: "6-pack Bottles", sub: false }
+        ]},
+        { name: "Shelf 3 (Craft 6-Packs)", items: [
+          { id: "d10_s3_1", brand: "", name: "Newcastle Brown Ale", size: "6-pack Bottles", sub: false },
+          { id: "d10_s3_2", brand: "Lagunitas", name: "Lagunitas A Little Sumpin' Sumpin'", size: "6-pack Bottles", sub: true },
+          { id: "d10_s3_3", brand: "Lagunitas", name: "Lagunitas IPA", size: "6-pack Bottles", sub: true },
+          { id: "d10_s3_4", brand: "", name: "Shiner Bock", size: "6-pack Bottles", sub: false }
+        ]},
+        { name: "Shelf 4 (Craft 6 & 12-Packs)", items: [
+          { id: "d10_s4_1", brand: "", name: "Big Sky / Assorted Craft", size: "6-pack Bottles", sub: false },
+          { id: "d10_s4_2", brand: "", name: "Golden Road Mango Cart", size: "12-pack Cans", sub: false },
+          { id: "d10_s4_3", brand: "", name: "Elysian Space Dust IPA", size: "6-pack Bottles", sub: false }
+        ]},
+        { name: "Shelf 5 (Craft 6-Packs)", items: [
+          { id: "d10_s5_1", brand: "", name: "Deschutes Fresh Squeezed IPA", size: "6-pack Bottles", sub: false },
+          { id: "d10_s5_2", brand: "", name: "Red Stripe Jamaican Lager", size: "6-pack Bottles", sub: false },
+          { id: "d10_s5_3", brand: "", name: "Stone IPA", size: "6-pack Bottles", sub: false },
+          { id: "d10_s5_4", brand: "", name: "Sierra Nevada Pale Ale", size: "6-pack Bottles", sub: false }
+        ]},
+        { name: "Shelf 6 (Bottom — Craft 6 & 12-Packs)", items: [
+          { id: "d10_s6_1", brand: "", name: "Sierra Nevada Torpedo / Hazy Little Thing", size: "6-pack Bottles", sub: false },
+          { id: "d10_s6_2", brand: "", name: "Firestone Walker Mind Haze IPA", size: "12-pack Cans", sub: false },
+          { id: "d10_s6_3", brand: "", name: "Golden Road Variety / Wolf Pup", size: "12-pack Cans", sub: false }
+        ]}
+      ]},
+      { id: "d11", title: "Door 11 (Domestic Beer — Bud, Coors, Miller)", shelves: [
+        { name: "Shelf 1 (Top — 6-Packs)", items: [
+          { id: "d11_s1_1", brand: "", name: "Bud Light", size: "6-pack Bottles", sub: false },
+          { id: "d11_s1_2", brand: "Coors Light", name: "Coors Light", size: "6-pack Bottles", sub: true },
+          { id: "d11_s1_3", brand: "Coors Light", name: "Coors Light Aluminum Pints", size: "6-pack 16oz Cans", sub: true }
+        ]},
+        { name: "Shelf 2 (Bud & Bud Light 12-Packs)", items: [
+          { id: "d11_s2_1", brand: "", name: "Budweiser", size: "12-pack Cans", sub: false },
+          { id: "d11_s2_2", brand: "Bud Light", name: "Bud Light", size: "12-pack Cans", sub: true },
+          { id: "d11_s2_3", brand: "Bud Light", name: "Bud Light Aluminum Pints", size: "12-pack 16oz Cans", sub: true }
+        ]},
+        { name: "Shelf 3 (Miller High Life)", items: [
+          { id: "d11_s3_1", brand: "Miller High Life", name: "Miller High Life", size: "12-pack Bottles", sub: true },
+          { id: "d11_s3_2", brand: "Miller High Life", name: "Miller High Life", size: "12-pack Cans", sub: true }
+        ]},
+        { name: "Shelf 4 (18-Packs)", items: [
+          { id: "d11_s4_1", brand: "", name: "Bud Light", size: "18-pack Cans", sub: false },
+          { id: "d11_s4_2", brand: "", name: "Budweiser", size: "18-pack Cans", sub: false },
+          { id: "d11_s4_3", brand: "", name: "Bud Light", size: "18-pack Bottles", sub: false }
+        ]},
+        { name: "Shelf 5 (Bottom — 12-Packs)", items: [
+          { id: "d11_s5_1", brand: "", name: "Bud Light", size: "12-pack Bottles", sub: false },
+          { id: "d11_s5_2", brand: "", name: "Budweiser", size: "12-pack Bottles", sub: false },
+          { id: "d11_s5_3", brand: "", name: "Pabst Blue Ribbon", size: "12-pack Cans", sub: false }
+        ]}
+      ]},
+      { id: "d12", title: "Door 12 (Value Beer, Non-Alcoholic & Flavored)", shelves: [
+        { name: "Shelf 1 (Top — Value 6-Packs)", items: [
+          { id: "d12_s1_1", brand: "", name: "Mickey's Fine Malt Liquor (Grenades)", size: "6-pack 12oz Bottles", sub: false },
+          { id: "d12_s1_2", brand: "", name: "Miller High Life", size: "6-pack 16oz Cans", sub: false },
+          { id: "d12_s1_3", brand: "", name: "Pabst Blue Ribbon", size: "6-pack 16oz Cans", sub: false },
+          { id: "d12_s1_4", brand: "", name: "Bud Ice", size: "6-pack 16oz Cans", sub: false }
+        ]},
+        { name: "Shelf 2 (Flavored 6-Packs)", items: [
+          { id: "d12_s2_1", brand: "Jack Daniel's Country Cocktails", name: "Jack Daniel's Downhome Punch", size: "6-pack Bottles", sub: true },
+          { id: "d12_s2_2", brand: "Jack Daniel's Country Cocktails", name: "Jack Daniel's Watermelon Punch", size: "6-pack Bottles", sub: true },
+          { id: "d12_s2_3", brand: "", name: "Smirnoff Ice Blue Raspberry", size: "6-pack Bottles", sub: false }
+        ]},
+        { name: "Shelf 3 (Non-Alcoholic)", items: [
+          { id: "d12_s3_1", brand: "Corona Non-Alcoholic", name: "Corona Non-Alcoholic", size: "12-pack Bottles", sub: true },
+          { id: "d12_s3_2", brand: "Corona Non-Alcoholic", name: "Corona Non-Alcoholic", size: "6-pack Bottles", sub: true },
+          { id: "d12_s3_3", brand: "", name: "Budweiser Zero Non-Alcoholic", size: "12-pack Cans", sub: false },
+          { id: "d12_s3_4", brand: "", name: "Heineken 0.0 Non-Alcoholic", size: "6-pack Bottles", sub: false }
+        ]},
+        { name: "Shelf 4 (Miller Lite 12-Packs)", items: [
+          { id: "d12_s4_1", brand: "Miller Lite (12-Packs)", name: "Miller Lite", size: "12-pack Bottles", sub: true },
+          { id: "d12_s4_2", brand: "Miller Lite (12-Packs)", name: "Miller Lite", size: "12-pack Cans", sub: true }
+        ]},
+        { name: "Shelf 5 (Miller Lite 18-Packs)", items: [
+          { id: "d12_s5_1", brand: "Miller Lite (18-Packs)", name: "Miller Lite", size: "18-pack Cans", sub: true },
+          { id: "d12_s5_2", brand: "Miller Lite (18-Packs)", name: "Miller Lite", size: "18-pack Bottles", sub: true }
+        ]},
+        { name: "Shelf 6 (Bottom — Value 12-Pack Cans)", items: [
+          { id: "d12_s6_1", brand: "", name: "Pabst Blue Ribbon", size: "12-pack Cans", sub: false },
+          { id: "d12_s6_2", brand: "", name: "Keystone Light", size: "12-pack Cans", sub: false },
+          { id: "d12_s6_3", brand: "", name: "Natural Ice", size: "12-pack Cans", sub: false },
+          { id: "d12_s6_4", brand: "", name: "Natural Light", size: "12-pack Cans", sub: false }
+        ]}
+      ]},
+      { id: "d13", title: "Door 13 (Ciders, Malts & Hard Seltzer Packs)", shelves: [
+        { name: "Shelf 1 (Top — Angry Orchard & Mike's)", items: [
+          { id: "d13_s1_1", brand: "Angry Orchard", name: "Angry Orchard Crisp Apple", size: "6-pack Bottles", sub: true },
+          { id: "d13_s1_2", brand: "Angry Orchard", name: "Angry Orchard Green Apple", size: "6-pack Bottles", sub: true },
+          { id: "d13_s1_3", brand: "Mike's Hard Lemonade", name: "Mike's Hard Lemonade Original", size: "6-pack Bottles", sub: true },
+          { id: "d13_s1_4", brand: "Mike's Hard Lemonade", name: "Mike's Hard Lemonade Original", size: "12-pack Bottles", sub: true }
+        ]},
+        { name: "Shelf 2 (Smirnoff Ice 6-Packs)", items: [
+          { id: "d13_s2_1", brand: "Smirnoff Ice (6-Packs)", name: "Smirnoff Ice Red, White & Berry", size: "6-pack Bottles", sub: true },
+          { id: "d13_s2_2", brand: "Smirnoff Ice (6-Packs)", name: "Smirnoff Ice Screwdriver", size: "6-pack Bottles", sub: true },
+          { id: "d13_s2_3", brand: "Smirnoff Ice (6-Packs)", name: "Smirnoff Ice Pink Lemonade", size: "6-pack Bottles", sub: true },
+          { id: "d13_s2_4", brand: "Smirnoff Ice (6-Packs)", name: "Smirnoff Ice Green Apple", size: "6-pack Bottles", sub: true }
+        ]},
+        { name: "Shelf 3 (Lucky One & Jack Daniel's)", items: [
+          { id: "d13_s3_1", brand: "", name: "Lucky One Lemonade Variety Pack", size: "12-pack Cans", sub: false },
+          { id: "d13_s3_2", brand: "Jack Daniel's", name: "Jack Daniel's & Coca-Cola Zero Sugar", size: "6-pack Cans", sub: true },
+          { id: "d13_s3_3", brand: "Jack Daniel's", name: "Jack Daniel's & Coca-Cola Original", size: "6-pack Cans", sub: true },
+          { id: "d13_s3_4", brand: "Jack Daniel's", name: "Jack Daniel's Country Cocktails Flavors Pack", size: "12-pack Bottles", sub: true }
+        ]},
+        { name: "Shelf 4 (White Claw 12-Pack Cans)", items: [
+          { id: "d13_s4_1", brand: "White Claw (12-Packs)", name: "White Claw Black Cherry", size: "12-pack Cans", sub: true },
+          { id: "d13_s4_2", brand: "White Claw (12-Packs)", name: "White Claw Variety Pack No. 1", size: "12-pack Cans", sub: true },
+          { id: "d13_s4_3", brand: "White Claw (12-Packs)", name: "White Claw Variety Pack No. 2 / Surge", size: "12-pack Cans", sub: true },
+          { id: "d13_s4_4", brand: "White Claw (12-Packs)", name: "White Claw Variety Pack No. 3", size: "12-pack Cans", sub: true },
+          { id: "d13_s4_5", brand: "White Claw (12-Packs)", name: "White Claw Surf / Peach Variety Pack", size: "12-pack Cans", sub: true }
+        ]},
+        { name: "Shelf 5 (Cayman Jack, Surge & Truly)", items: [
+          { id: "d13_s5_1", brand: "Cayman Jack", name: "Cayman Jack Margarita Variety Pack", size: "12-pack Cans", sub: true },
+          { id: "d13_s5_2", brand: "Cayman Jack", name: "Cayman Jack Original Margarita", size: "12-pack Cans", sub: true },
+          { id: "d13_s5_3", brand: "", name: "White Claw Surge Variety Pack", size: "12-pack Cans", sub: false },
+          { id: "d13_s5_4", brand: "", name: "Truly Variety Pack", size: "12-pack Cans", sub: false }
+        ]},
+        { name: "Shelf 6 (Bottom — White Claw Case)", items: [
+          { id: "d13_s6_1", brand: "", name: "White Claw Variety Pack", size: "24-pack Case", sub: false }
+        ]}
+      ]},
+      { id: "d14", title: "Door 14 (Rightmost — Michelob Ultra)", shelves: [
+        { name: "Shelf 1 (Top — 6-Pack Bottles)", items: [
+          { id: "d14_s1_1", brand: "Michelob Ultra (6-Packs)", name: "Michelob Ultra Zero (Non-Alcoholic)", size: "6-pack Bottles", sub: true },
+          { id: "d14_s1_2", brand: "Michelob Ultra (6-Packs)", name: "Michelob Ultra Zero Lime (Non-Alcoholic)", size: "6-pack Bottles", sub: true },
+          { id: "d14_s1_3", brand: "Michelob Ultra (6-Packs)", name: "Michelob Ultra Original", size: "6-pack Bottles", sub: true }
+        ]},
+        { name: "Shelf 2 (Pure Gold & 18-Pack Pints)", items: [
+          { id: "d14_s2_1", brand: "", name: "Michelob Ultra Pure Gold", size: "6-pack Bottles", sub: false },
+          { id: "d14_s2_2", brand: "", name: "Michelob Ultra Aluminum Pints", size: "18-pack 16oz Cans", sub: false }
+        ]},
+        { name: "Shelf 3 (12-Pack Cans)", items: [
+          { id: "d14_s3_1", brand: "Michelob Ultra (12-Pack Cans)", name: "Michelob Ultra Pure Gold", size: "12-pack Cans", sub: true },
+          { id: "d14_s3_2", brand: "Michelob Ultra (12-Pack Cans)", name: "Michelob Ultra Original", size: "12-pack Cans", sub: true }
+        ]},
+        { name: "Shelf 4 (12-Pack Pints & 24-Pack Cans)", items: [
+          { id: "d14_s4_1", brand: "", name: "Michelob Ultra Aluminum Pints", size: "12-pack 16oz Cans", sub: false },
+          { id: "d14_s4_2", brand: "", name: "Michelob Ultra", size: "24-pack Cans", sub: false }
+        ]},
+        { name: "Shelf 5 (Bottom — 12-Pack Bottles & 24-Pack)", items: [
+          { id: "d14_s5_1", brand: "", name: "Michelob Ultra", size: "12-pack Bottles", sub: false },
+          { id: "d14_s5_2", brand: "", name: "Michelob Ultra (Bottom Row)", size: "24-pack Cans", sub: false }
+        ]}
+      ]}
+    ];
+
+    // Storage Keys
+    var KEY_COUNTS = "cooler_shift_counts_v3";
+    var KEY_MAX = "cooler_max_capacities_v1";
+    var KEY_CUSTOM = "cooler_custom_items_v1";
+
+    // State
+    var counts = {};       // id -> { have: "", need: 0, oos: false }
+    var maxCaps = {};      // id -> string/number
+    var customItems = {};  // "d2_0" -> [ { id, brand, name, size, sub, custom: true } ]
+    var itemLookup = {};   // id -> { doorId, doorTitle, shelfName, name, size }
+    var doorIds = [];
+
+    var currentMode = "all"; // "all" | "pick" | "oos"
+    var activeDoor = "all";
+    var searchQuery = "";
+    var isEditMode = false;
+    var activeAddTarget = null; // { doorIdx, shelfIdx, doorTitle, shelfName }
+
+    var resetConfirmTimer = null, isResetConfirming = false;
+    var clearMaxConfirmTimer = null, isClearMaxConfirming = false;
+    var toastTimer = null, saveCountsTimer = null, saveMaxTimer = null, searchTimer = null;
+    var firstMatchEl = null;
+    var shelfUndoSnapshots = {}; // shelfId -> [ { id, max, need } ]
+
+    // Photo Tap-to-Dot Scanner State
+    var SCAN_COLORS = ["#2563eb", "#dc2626", "#16a34a", "#d97706", "#7c3aed", "#db2777", "#0891b2", "#4f46e5"];
+    var activeScanState = null; // { shelfId, title, items: [{id, name, size, max, count, color}], activeIdx, dots: [{itemIdx, xPct, yPct, num}] }
+
+    // Register Blob Service Worker for Offline Caching on HTTPS (e.g. Tiiny.host)
+    function initOfflineCache() {
+      var badge = document.getElementById("offlineBadge");
+      function updateNetStatus() {
+        if (!navigator.onLine) {
+          badge.textContent = "Offline Mode";
+          badge.className = "offline-pill off";
+        } else if (badge.getAttribute("data-cached") === "1") {
+          badge.textContent = "Offline Ready";
+          badge.className = "offline-pill ready";
+        } else {
+          badge.textContent = "Local Save";
+          badge.className = "offline-pill";
+        }
+      }
+      window.addEventListener("online", updateNetStatus);
+      window.addEventListener("offline", updateNetStatus);
+
+      try {
+        if ("serviceWorker" in navigator && window.location.protocol === "https:") {
+          var swCode = [
+            "var C='cooler-restock-v1';",
+            "self.addEventListener('install',function(e){e.waitUntil(caches.open(C).then(function(c){return c.addAll([self.location.href]);}));self.skipWaiting();});",
+            "self.addEventListener('activate',function(e){e.waitUntil(self.clients.claim());});",
+            "self.addEventListener('fetch',function(e){e.respondWith(caches.match(e.request).then(function(r){return r||fetch(e.request).then(function(res){var cl=res.clone();caches.open(C).then(function(c){c.put(e.request,cl);});return res;}).catch(function(){return caches.match(self.location.href);});}));});"
+          ].join("");
+          var blob = new Blob([swCode], { type: "application/javascript" });
+          var swUrl = URL.createObjectURL(blob);
+          navigator.serviceWorker.register(swUrl).then(function() {
+            badge.setAttribute("data-cached", "1");
+            updateNetStatus();
+          }).catch(function() {
+            updateNetStatus();
+          });
+        } else {
+          updateNetStatus();
+        }
+      } catch (e) {
+        updateNetStatus();
+      }
+    }
+
+    function loadStorage() {
+      try {
+        var c = localStorage.getItem(KEY_COUNTS);
+        if (c) counts = JSON.parse(c) || {};
+      } catch (e) { counts = {}; }
+      try {
+        var m = localStorage.getItem(KEY_MAX);
+        if (m) maxCaps = JSON.parse(m) || {};
+      } catch (e) { maxCaps = {}; }
+      try {
+        var cu = localStorage.getItem(KEY_CUSTOM);
+        if (cu) customItems = JSON.parse(cu) || {};
+      } catch (e) { customItems = {}; }
+    }
+
+    function scheduleSaveCounts() {
+      clearTimeout(saveCountsTimer);
+      saveCountsTimer = setTimeout(function() {
+        try { localStorage.setItem(KEY_COUNTS, JSON.stringify(counts)); } catch (e) {}
+      }, 150);
+    }
+
+    function scheduleSaveMax() {
+      clearTimeout(saveMaxTimer);
+      saveMaxTimer = setTimeout(function() {
+        try { localStorage.setItem(KEY_MAX, JSON.stringify(maxCaps)); } catch (e) {}
+      }, 150);
+    }
+
+    function saveCustomItemsNow() {
+      try { localStorage.setItem(KEY_CUSTOM, JSON.stringify(customItems)); } catch (e) {}
+    }
+
+    function showToast(msg) {
+      var el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function() { el.style.display = "none"; }, 2200);
+    }
+
+    function esc(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function parseNonNegInt(val) {
+      var cleaned = String(val).replace(/[^0-9]/g, "");
+      if (!cleaned) return 0;
+      var n = parseInt(cleaned, 10);
+      return isNaN(n) || n < 0 ? 0 : n;
+    }
+
+    function getEntry(id) {
+      var e = counts[id];
+      if (!e) return { have: "", need: 0, oos: false };
+      return {
+        have: (e.have !== undefined && e.have !== null) ? String(e.have) : "",
+        need: e.need || 0,
+        oos: !!e.oos
+      };
+    }
+
+    function saveEntry(id, entry) {
+      if (entry.have === "" && entry.need === 0 && !entry.oos) {
+        delete counts[id];
+      } else {
+        counts[id] = entry;
+      }
+      scheduleSaveCounts();
+    }
+
+    function getMergedDoors() {
+      var out = [];
+      for (var d = 0; d < BASE_DATA.length; d++) {
+        var bd = BASE_DATA[d];
+        var shelves = [];
+        for (var s = 0; s < bd.shelves.length; s++) {
+          var bs = bd.shelves[s];
+          var items = bs.items.slice();
+          var key = bd.id + "_" + s;
+          if (customItems[key] && customItems[key].length) {
+            for (var c = 0; c < customItems[key].length; c++) {
+              items.push(customItems[key][c]);
+            }
+          }
+          shelves.push({ name: bs.name, items: items });
+        }
+        out.push({ id: bd.id, title: bd.title, shelves: shelves });
+      }
+      return out;
+    }
+
+    // Build Door Chips & All Inventory Rows Once
+    function buildAppDOM() {
+      var doors = getMergedDoors();
+      doorIds = [];
+      itemLookup = {};
+
+      var strip = document.getElementById("doorStrip");
+      var sHtml = '<button type="button" id="chip_all" class="door-chip active" onclick="selectDoor(\'all\')">All Doors</button>';
+
+      var root = document.getElementById("listRoot");
+      var h = [];
+
+      for (var d = 0; d < doors.length; d++) {
+        var door = doors[d];
+        doorIds.push(door.id);
+        var shortLabel = door.title.split("(")[0].replace(/\s+$/, "");
+        sHtml += '<button type="button" id="chip_' + door.id + '" class="door-chip" onclick="selectDoor(\'' + door.id + '\')">' +
+                 esc(shortLabel) + '<span id="cbadge_' + door.id + '" class="chip-badge">0</span></button>';
+
+        h.push('<div class="door-sec" id="sec_' + door.id + '" data-door="' + door.id + '">');
+        h.push('<div class="door-hdr"><span>' + esc(door.title) + '</span><span id="dsum_' + door.id + '" class="door-sub"></span></div>');
+
+        for (var s = 0; s < door.shelves.length; s++) {
+          var shelf = door.shelves[s];
+          var shelfId = door.id + "_sh_" + s;
+          var scanBtnHtml = '<button type="button" class="scan-shelf-btn" onclick="startShelfPhotoScan(\'' + shelfId + '\')">&#128247; Scan</button>';
+          var shelfFillHtml = (shelf.items.length > 1)
+            ? '<button type="button" id="fillbtn_' + shelfId + '" class="shelf-fill-btn" onclick="toggleFillShelf(\'' + shelfId + '\',\'' + shelf.items[0].id + '\')">Fill Shelf from #1</button>'
+            : '';
+          h.push('<div class="shelf-blk" id="' + shelfId + '">');
+          h.push('<div class="shelf-hdr"><div class="shelf-title-wrap"><span>' + esc(shelf.name) + '</span>' + scanBtnHtml + shelfFillHtml + '</div><button type="button" class="add-item-btn" onclick="openAddModal(' + d + ',' + s + ')">+ Add Item</button></div>');
+
+          var lastBrand = "";
+          for (var i = 0; i < shelf.items.length; i++) {
+            var it = shelf.items[i];
+            itemLookup[it.id] = {
+              doorId: door.id,
+              doorTitle: door.title,
+              shelfName: shelf.name,
+              name: it.name,
+              size: it.size
+            };
+
+            if (it.sub && it.brand && it.brand !== lastBrand) {
+              h.push('<div class="brand-hdr">' + esc(it.brand) + '</div>');
+              lastBrand = it.brand;
+            } else if (!it.sub) {
+              lastBrand = "";
+            }
+
+            var e = getEntry(it.id);
+            var mVal = (maxCaps[it.id] !== undefined && maxCaps[it.id] !== "") ? maxCaps[it.id] : "";
+            var rowCls = "item-row" + (it.sub ? " sub-row" : "");
+            if (e.oos) rowCls += " st-oos";
+            else if (e.need > 0) rowCls += " st-need";
+
+            var sBlob = (it.name + " " + (it.brand || "") + " " + it.size + " " + shortLabel + " " + shelf.name).toLowerCase();
+
+            h.push('<div class="' + rowCls + '" id="row_' + it.id + '" data-id="' + it.id + '" data-search="' + esc(sBlob) + '">');
+            h.push('<div class="item-info">');
+            h.push('<div class="item-name">' + (it.sub ? '<span class="sub-arrow">&#8627;</span>' : '') + esc(it.name) + '</div>');
+            h.push('<div class="item-meta">');
+            h.push('<span class="badge b-size">' + esc(it.size) + '</span>');
+            h.push('<span class="badge b-loc">' + esc(shortLabel) + '</span>');
+            if (it.custom) h.push('<span class="badge b-custom">CUSTOM</span>');
+            h.push('<span id="boos_' + it.id + '" class="badge b-oos"' + (e.oos ? ' style="display:inline-block"' : '') + '>OUT IN BACK</span>');
+            h.push('</div>');
+
+            if (it.custom) {
+              h.push('<div class="row-edit-btns"><button type="button" class="mini-del-btn" onclick="deleteCustomItem(\'' + door.id + '\',' + s + ',\'' + it.id + '\')">&times; Remove Custom Item</button></div>');
+            }
+            h.push('</div>');
+
+            // Uniform Controls: MAX | HAVE [-][in][+] | NEED [-][in][+] | OOS
+            h.push('<div class="ctrls">');
+            h.push('<div id="pickbadge_' + it.id + '" class="pick-badge">PICK: ' + e.need + '</div>');
+            h.push('<div class="c-grp"><span class="c-lbl">MAX</span><input type="tel" id="max_' + it.id + '" class="cap-in" maxlength="3" placeholder="-" value="' + esc(mVal) + '" onfocus="this.select()" oninput="onMaxInput(\'' + it.id + '\', this.value)"></div>');
+
+            h.push('<div class="c-grp grp-have"><span class="c-lbl">HAVE</span>' +
+                   '<button type="button" class="step-btn" onclick="stepHave(\'' + it.id + '\',-1)">&minus;</button>' +
+                   '<input type="tel" id="have_' + it.id + '" class="num-in" maxlength="3" placeholder="-" value="' + esc(e.have) + '" onfocus="this.select()" oninput="onHaveInput(\'' + it.id + '\', this.value)" onblur="onHaveBlur(\'' + it.id + '\', this)">' +
+                   '<button type="button" class="step-btn" onclick="stepHave(\'' + it.id + '\',1)">+</button></div>');
+
+            h.push('<div class="c-grp grp-need"><span class="c-lbl">NEED</span>' +
+                   '<button type="button" class="step-btn" onclick="stepNeed(\'' + it.id + '\',-1)">&minus;</button>' +
+                   '<input type="tel" id="need_' + it.id + '" class="num-in" maxlength="3" value="' + e.need + '" onfocus="this.select()" oninput="onNeedInput(\'' + it.id + '\',this.value)" onblur="onNeedBlur(\'' + it.id + '\',this)">' +
+                   '<button type="button" class="step-btn" onclick="stepNeed(\'' + it.id + '\',1)">+</button></div>');
+
+            h.push('<button type="button" id="oosbtn_' + it.id + '" class="oos-btn' + (e.oos ? ' active' : '') + '" onclick="toggleOos(\'' + it.id + '\')">OOS</button>');
+            h.push('</div></div>');
+          }
+          h.push('</div>');
+        }
+        h.push('</div>');
+      }
+
+      strip.innerHTML = sHtml;
+      root.innerHTML = h.join("");
+      updateChipStyles();
+      applyFilters(false);
+    }
+
+    function syncRowDOM(id) {
+      var row = document.getElementById("row_" + id);
+      if (!row) return;
+      var e = getEntry(id);
+
+      var needIn = document.getElementById("need_" + id);
+      var haveIn = document.getElementById("have_" + id);
+      var pickBadge = document.getElementById("pickbadge_" + id);
+      if (needIn && document.activeElement !== needIn) needIn.value = e.need;
+      if (haveIn && document.activeElement !== haveIn) haveIn.value = e.have;
+      if (pickBadge) pickBadge.textContent = "PICK: " + e.need;
+
+      var baseCls = row.className.indexOf("sub-row") !== -1 ? "item-row sub-row" : "item-row";
+      if (e.oos) baseCls += " st-oos";
+      else if (e.need > 0) baseCls += " st-need";
+      if (row.className.indexOf("is-hidden") !== -1) baseCls += " is-hidden";
+      row.className = baseCls;
+
+      var bOos = document.getElementById("boos_" + id);
+      var oosBtn = document.getElementById("oosbtn_" + id);
+      if (bOos) bOos.style.display = e.oos ? "inline-block" : "none";
+      if (oosBtn) oosBtn.className = e.oos ? "oos-btn active" : "oos-btn";
+    }
+
+    // Input Handlers
+    function recalcNeedFromHave(id, e) {
+      var mRaw = maxCaps[id];
+      if (e.have !== "" && mRaw !== undefined && mRaw !== "") {
+        var mNum = parseInt(mRaw, 10);
+        var hNum = parseInt(e.have, 10);
+        if (!isNaN(mNum) && !isNaN(hNum)) {
+          e.need = Math.max(0, mNum - hNum);
+        }
+      }
+    }
+
+    function clearShelfUndoState(shelfId) {
+      if (!shelfId || !shelfUndoSnapshots[shelfId]) return;
+      delete shelfUndoSnapshots[shelfId];
+      var btn = document.getElementById("fillbtn_" + shelfId);
+      if (btn) {
+        btn.textContent = "Fill Shelf from #1";
+        btn.className = "shelf-fill-btn";
+      }
+    }
+
+    function getShelfIdForItem(id) {
+      var row = document.getElementById("row_" + id);
+      if (!row) return null;
+      var el = row.parentNode;
+      while (el && el.className.indexOf("shelf-blk") === -1) {
+        el = el.parentNode;
+      }
+      return el ? el.id : null;
+    }
+
+    function onMaxInput(id, raw) {
+      var cleaned = String(raw).replace(/[^0-9]/g, "");
+      if (cleaned === "") delete maxCaps[id];
+      else maxCaps[id] = cleaned;
+      scheduleSaveMax();
+
+      var shId = getShelfIdForItem(id);
+      if (shId) clearShelfUndoState(shId);
+
+      var e = getEntry(id);
+      if (e.have !== "" && cleaned !== "") {
+        var prevNeed = e.need;
+        recalcNeedFromHave(id, e);
+        saveEntry(id, e);
+        if (currentMode === "pick" && prevNeed > 0 && e.need === 0) applyFilters(false);
+        else { syncRowDOM(id); updateSummaries(); }
+      }
+    }
+
+    function toggleFillShelf(shelfId, firstItemId) {
+      var shelfBlk = document.getElementById(shelfId);
+      if (!shelfBlk) return;
+      var btn = document.getElementById("fillbtn_" + shelfId);
+
+      // Second tap: Undo previous shelf fill
+      if (shelfUndoSnapshots[shelfId]) {
+        var snap = shelfUndoSnapshots[shelfId];
+        for (var u = 0; u < snap.length; u++) {
+          var itemSnap = snap[u];
+          if (itemSnap.max === "") delete maxCaps[itemSnap.id];
+          else maxCaps[itemSnap.id] = itemSnap.max;
+
+          var capIn = document.getElementById("max_" + itemSnap.id);
+          if (capIn) capIn.value = itemSnap.max;
+
+          var curEntry = getEntry(itemSnap.id);
+          curEntry.need = itemSnap.need;
+          saveEntry(itemSnap.id, curEntry);
+          syncRowDOM(itemSnap.id);
+        }
+
+        clearShelfUndoState(shelfId);
+        scheduleSaveMax();
+        if (currentMode === "pick") applyFilters(false);
+        else updateSummaries();
+        showToast("Undid shelf MAX fill (" + snap.length + " item" + (snap.length === 1 ? "" : "s") + " restored)");
+        return;
+      }
+
+      // First tap: Read item #1 MAX and fill remaining shelf items
+      var mRaw = maxCaps[firstItemId];
+      if (mRaw === undefined || mRaw === "") {
+        var srcIn = document.getElementById("max_" + firstItemId);
+        if (srcIn) mRaw = String(srcIn.value).replace(/[^0-9]/g, "");
+      }
+      if (!mRaw) {
+        showToast("Enter a MAX number on item #1 first");
+        return;
+      }
+
+      var rows = shelfBlk.getElementsByClassName("item-row");
+      var foundStart = false;
+      var snapshot = [];
+
+      for (var i = 0; i < rows.length; i++) {
+        var rId = rows[i].getAttribute("data-id");
+        if (rId === firstItemId) {
+          foundStart = true;
+          continue;
+        }
+        if (!foundStart) continue;
+
+        var prevMax = (maxCaps[rId] !== undefined && maxCaps[rId] !== "") ? String(maxCaps[rId]) : "";
+        var e = getEntry(rId);
+        snapshot.push({ id: rId, max: prevMax, need: e.need });
+
+        maxCaps[rId] = mRaw;
+        var capIn2 = document.getElementById("max_" + rId);
+        if (capIn2) capIn2.value = mRaw;
+
+        if (e.have !== "") {
+          recalcNeedFromHave(rId, e);
+          saveEntry(rId, e);
+          syncRowDOM(rId);
+        }
+      }
+
+      if (snapshot.length === 0) {
+        showToast("No additional items below #1 on this shelf");
+        return;
+      }
+
+      shelfUndoSnapshots[shelfId] = snapshot;
+      if (btn) {
+        btn.textContent = "Undo Shelf Fill";
+        btn.className = "shelf-fill-btn undo-ready";
+      }
+
+      scheduleSaveMax();
+      if (currentMode === "pick") applyFilters(false);
+      else updateSummaries();
+      showToast("Filled " + snapshot.length + " item" + (snapshot.length === 1 ? "" : "s") + " with MAX " + mRaw + " (tap Undo to revert)");
+    }
+
+    function stepHave(id, delta) {
+      var e = getEntry(id);
+      var prevNeed = e.need;
+      var curHave = e.have === "" ? 0 : parseNonNegInt(e.have);
+      var nextHave = Math.max(0, curHave + delta);
+      e.have = String(nextHave);
+      recalcNeedFromHave(id, e);
+      saveEntry(id, e);
+
+      if (currentMode === "pick" && prevNeed > 0 && e.need === 0) {
+        applyFilters(false);
+      } else {
+        syncRowDOM(id);
+        updateSummaries();
+      }
+    }
+
+    function onHaveInput(id, raw) {
+      var cleaned = String(raw).replace(/[^0-9]/g, "");
+      var e = getEntry(id);
+      var prevNeed = e.need;
+      e.have = cleaned;
+      recalcNeedFromHave(id, e);
+      saveEntry(id, e);
+
+      if (currentMode === "pick" && prevNeed > 0 && e.need === 0) {
+        applyFilters(false);
+      } else {
+        syncRowDOM(id);
+        updateSummaries();
+      }
+    }
+
+    function onHaveBlur(id, el) {
+      var e = getEntry(id);
+      el.value = e.have;
+    }
+
+    function stepNeed(id, delta) {
+      var e = getEntry(id);
+      var prevNeed = e.need;
+      var nextVal = Math.max(0, (e.need || 0) + delta);
+      e.need = nextVal;
+      saveEntry(id, e);
+
+      if (currentMode === "pick" && prevNeed > 0 && nextVal === 0) {
+        applyFilters(false);
+      } else {
+        syncRowDOM(id);
+        updateSummaries();
+      }
+    }
+
+    function onNeedInput(id, raw) {
+      var val = parseNonNegInt(raw);
+      var e = getEntry(id);
+      e.need = val;
+      saveEntry(id, e);
+      if (currentMode === "pick" && val === 0) {
+        applyFilters(false);
+      } else {
+        syncRowDOM(id);
+        updateSummaries();
+      }
+    }
+
+    function onNeedBlur(id, el) {
+      var e = getEntry(id);
+      el.value = e.need;
+    }
+
+    function toggleOos(id) {
+      var e = getEntry(id);
+      e.oos = !e.oos;
+      saveEntry(id, e);
+      syncRowDOM(id);
+      if (currentMode === "oos") applyFilters(false);
+      else updateSummaries();
+      showToast(e.oos ? "Marked Out of Stock in Back" : "Cleared OOS flag");
+    }
+
+    // Modes & Filtering
+    function setMode(mode) {
+      currentMode = mode;
+      document.getElementById("tabAll").className = "tab-btn" + (mode === "all" ? " active" : "");
+      document.getElementById("tabPick").className = "tab-btn" + (mode === "pick" ? " pick-active" : "");
+      document.getElementById("tabOos").className = "tab-btn" + (mode === "oos" ? " oos-active" : "");
+      if (mode === "pick") {
+        if (document.body.className.indexOf("pick-mode") === -1) {
+          document.body.className = (document.body.className + " pick-mode").replace(/^\s+|\s+$/g, "");
+        }
+      } else {
+        document.body.className = document.body.className.replace(/\bpick-mode\b/g, "").replace(/\s+/g, " ").replace(/^\s+|\s+$/g, "");
+      }
+      applyFilters(false);
+    }
+
+    function selectDoor(doorId) {
+      activeDoor = doorId;
+      updateChipStyles();
+      applyFilters(false);
+    }
+
+    function updateChipStyles() {
+      var allChip = document.getElementById("chip_all");
+      if (allChip) allChip.className = "door-chip" + (activeDoor === "all" ? " active" : "");
+      for (var d = 0; d < doorIds.length; d++) {
+        var did = doorIds[d];
+        var chip = document.getElementById("chip_" + did);
+        if (chip) chip.className = "door-chip" + (activeDoor === did ? " active" : "");
+      }
+    }
+
+    function onSearchInput() {
+      var val = document.getElementById("searchInput").value;
+      document.getElementById("searchClear").style.display = val.length > 0 ? "block" : "none";
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(function() {
+        searchQuery = val.toLowerCase().replace(/^\s+|\s+$/g, "");
+        applyFilters(false);
+      }, 90);
+    }
+
+    function onSearchKeyDown(ev) {
+      var key = ev.keyCode || ev.which;
+      if (key === 13) {
+        if (ev.preventDefault) ev.preventDefault();
+        clearTimeout(searchTimer);
+        var val = document.getElementById("searchInput").value;
+        searchQuery = val.toLowerCase().replace(/^\s+|\s+$/g, "");
+        applyFilters(true);
+        document.getElementById("searchInput").blur();
+      }
+    }
+
+    function clearSearch() {
+      var inp = document.getElementById("searchInput");
+      inp.value = "";
+      searchQuery = "";
+      document.getElementById("searchClear").style.display = "none";
+      applyFilters(false);
+    }
+
+    function jumpToFirstMatch() {
+      if (!firstMatchEl) return;
+      var rect = firstMatchEl.getBoundingClientRect();
+      var targetY = (window.pageYOffset || document.documentElement.scrollTop || 0) + rect.top - 16;
+      window.scrollTo(0, Math.max(0, targetY));
+    }
+
+    function toggleEditMode() {
+      isEditMode = !isEditMode;
+      var btn = document.getElementById("btnEditMode");
+      if (isEditMode) {
+        if (document.body.className.indexOf("edit-mode") === -1) {
+          document.body.className = (document.body.className + " edit-mode").replace(/^\s+|\s+$/g, "");
+        }
+        btn.className = "tool-btn edit-on";
+        btn.textContent = "Done Editing Items";
+        showToast("Edit mode on — tap '+ Add Item' on any shelf");
+      } else {
+        document.body.className = document.body.className.replace(/\bedit-mode\b/g, "").replace(/\s+/g, " ").replace(/^\s+|\s+$/g, "");
+        btn.className = "tool-btn";
+        btn.textContent = "+ Add / Edit Items";
+      }
+    }
+
+    function applyFilters(shouldJump) {
+      var terms = searchQuery ? searchQuery.split(/\s+/) : [];
+      var hasSearch = terms.length > 0;
+      var totalVisible = 0;
+      firstMatchEl = null;
+
+      var doorSecs = document.getElementsByClassName("door-sec");
+      for (var d = 0; d < doorSecs.length; d++) {
+        var sec = doorSecs[d];
+        var dId = sec.getAttribute("data-door");
+        var doorMatchesTab = hasSearch || activeDoor === "all" || activeDoor === dId;
+
+        if (!doorMatchesTab) {
+          if (sec.className.indexOf("is-hidden") === -1) sec.className += " is-hidden";
+          continue;
+        }
+
+        var doorHasVisible = false;
+        var shelves = sec.getElementsByClassName("shelf-blk");
+        for (var s = 0; s < shelves.length; s++) {
+          var sh = shelves[s];
+          var shelfHasVisible = false;
+          var children = sh.children;
+          var currentBrandEl = null;
+          var brandHasVisible = false;
+
+          for (var c = 0; c < children.length; c++) {
+            var el = children[c];
+            var cls = el.className;
+
+            if (cls.indexOf("brand-hdr") !== -1) {
+              if (currentBrandEl) {
+                currentBrandEl.className = brandHasVisible ? "brand-hdr" : "brand-hdr is-hidden";
+              }
+              currentBrandEl = el;
+              brandHasVisible = false;
+            } else if (cls.indexOf("item-row") !== -1) {
+              var id = el.getAttribute("data-id");
+              var e = getEntry(id);
+              var show = true;
+
+              if (currentMode === "pick" && e.need <= 0) show = false;
+              else if (currentMode === "oos" && !e.oos) show = false;
+
+              if (show && hasSearch) {
+                var blob = el.getAttribute("data-search") || "";
+                for (var t = 0; t < terms.length; t++) {
+                  if (blob.indexOf(terms[t]) === -1) {
+                    show = false;
+                    break;
+                  }
+                }
+              }
+
+              var baseRowCls = cls.replace(/\bis-hidden\b/g, "").replace(/\s+/g, " ").replace(/^\s+|\s+$/g, "");
+              if (show) {
+                el.className = baseRowCls;
+                shelfHasVisible = true;
+                doorHasVisible = true;
+                brandHasVisible = true;
+                totalVisible++;
+                if (!firstMatchEl) firstMatchEl = el;
+              } else {
+                el.className = baseRowCls + " is-hidden";
+              }
+            }
+          }
+
+          if (currentBrandEl) {
+            currentBrandEl.className = brandHasVisible ? "brand-hdr" : "brand-hdr is-hidden";
+          }
+
+          var baseShCls = sh.className.replace(/\bis-hidden\b/g, "").replace(/\s+/g, " ").replace(/^\s+|\s+$/g, "");
+          sh.className = shelfHasVisible ? baseShCls : (baseShCls + " is-hidden");
+        }
+
+        var baseSecCls = sec.className.replace(/\bis-hidden\b/g, "").replace(/\s+/g, " ").replace(/^\s+|\s+$/g, "");
+        sec.className = doorHasVisible ? baseSecCls : (baseSecCls + " is-hidden");
+      }
+
+      // Search status bar
+      var sBar = document.getElementById("searchStatusBar");
+      var sTxt = document.getElementById("searchStatusText");
+      var jBtn = document.getElementById("jumpMatchBtn");
+      if (hasSearch) {
+        sBar.style.display = "flex";
+        sTxt.textContent = totalVisible + " match" + (totalVisible === 1 ? "" : "es") + " across all doors";
+        jBtn.style.display = totalVisible > 0 ? "inline-block" : "none";
+        if (shouldJump && firstMatchEl) jumpToFirstMatch();
+      } else {
+        sBar.style.display = "none";
+      }
+
+      // Empty state box
+      var emptyBox = document.getElementById("emptyBox");
+      if (totalVisible === 0) {
+        emptyBox.className = "empty-box";
+        if (currentMode === "pick") {
+          document.getElementById("emptyTitle").textContent = "Backroom Pick List is Empty";
+          document.getElementById("emptyText").textContent = "No items currently have a NEED count greater than 0.";
+        } else if (currentMode === "oos") {
+          document.getElementById("emptyTitle").textContent = "No Out-of-Stock Items";
+          document.getElementById("emptyText").textContent = "Tap 'OOS' on any item row to flag products missing in the backroom.";
+        } else {
+          document.getElementById("emptyTitle").textContent = "No Matching Items";
+          document.getElementById("emptyText").textContent = "Try clearing your search or selecting 'All Doors'.";
+        }
+      } else {
+        emptyBox.className = "empty-box is-hidden";
+      }
+
+      updateSummaries();
+    }
+
+    function updateSummaries() {
+      var totalNeed = 0;
+      var totalOos = 0;
+      var doorNeedMap = {};
+      var doorOosMap = {};
+
+      for (var d = 0; d < doorIds.length; d++) {
+        doorNeedMap[doorIds[d]] = 0;
+        doorOosMap[doorIds[d]] = 0;
+      }
+
+      for (var id in itemLookup) {
+        if (!itemLookup.hasOwnProperty(id)) continue;
+        var info = itemLookup[id];
+        var e = getEntry(id);
+        if (e.need > 0) {
+          totalNeed += e.need;
+          doorNeedMap[info.doorId] = (doorNeedMap[info.doorId] || 0) + e.need;
+        }
+        if (e.oos) {
+          totalOos += 1;
+          doorOosMap[info.doorId] = (doorOosMap[info.doorId] || 0) + 1;
+        }
+      }
+
+      document.getElementById("totNeed").textContent = totalNeed;
+      document.getElementById("totOos").textContent = totalOos;
+
+      for (var k = 0; k < doorIds.length; k++) {
+        var did = doorIds[k];
+        var dNeed = doorNeedMap[did] || 0;
+        var dOos = doorOosMap[did] || 0;
+
+        var badge = document.getElementById("cbadge_" + did);
+        if (badge) {
+          if (dNeed > 0) {
+            badge.textContent = dNeed;
+            badge.style.display = "inline-block";
+          } else {
+            badge.style.display = "none";
+          }
+        }
+
+        var dsum = document.getElementById("dsum_" + did);
+        if (dsum) {
+          var parts = [];
+          if (dNeed > 0) parts.push("Need: " + dNeed);
+          if (dOos > 0) parts.push("OOS: " + dOos);
+          dsum.textContent = parts.join(" | ");
+        }
+      }
+    }
+
+    function openAddModal(doorIdx, shelfIdx) {
+      var door = BASE_DATA[doorIdx];
+      var shelf = door.shelves[shelfIdx];
+      activeAddTarget = { doorIdx: doorIdx, shelfIdx: shelfIdx, doorId: door.id, doorTitle: door.title, shelfName: shelf.name };
+      document.getElementById("addModalTitle").textContent = "Add to " + door.title.split("(")[0] + " — " + shelf.name;
+      document.getElementById("addBrandIn").value = "";
+      document.getElementById("addNameIn").value = "";
+      document.getElementById("addSizeIn").value = "";
+      document.getElementById("addMaxIn").value = "";
+      document.getElementById("addModal").style.display = "block";
+    }
+
+    function saveNewCustomItem() {
+      if (!activeAddTarget) return;
+      var brand = document.getElementById("addBrandIn").value.replace(/^\s+|\s+$/g, "");
+      var name = document.getElementById("addNameIn").value.replace(/^\s+|\s+$/g, "");
+      var size = document.getElementById("addSizeIn").value.replace(/^\s+|\s+$/g, "") || "Single";
+      var maxVal = document.getElementById("addMaxIn").value.replace(/[^0-9]/g, "");
+
+      if (!name) {
+        showToast("Please enter an Item / Flavor Name");
+        return;
+      }
+
+      var newId = "cust_" + new Date().getTime();
+      var key = activeAddTarget.doorId + "_" + activeAddTarget.shelfIdx;
+      if (!customItems[key]) customItems[key] = [];
+      customItems[key].push({
+        id: newId,
+        brand: brand,
+        name: name,
+        size: size,
+        sub: !!brand,
+        custom: true
+      });
+      saveCustomItemsNow();
+
+      if (maxVal !== "") {
+        maxCaps[newId] = maxVal;
+        scheduleSaveMax();
+      }
+
+      closeModals();
+      buildAppDOM();
+      showToast("Added " + name);
+    }
+
+    function deleteCustomItem(doorId, shelfIdx, itemId) {
+      var key = doorId + "_" + shelfIdx;
+      if (!customItems[key]) return;
+      var next = [];
+      for (var i = 0; i < customItems[key].length; i++) {
+        if (customItems[key][i].id !== itemId) next.push(customItems[key][i]);
+      }
+      if (next.length) customItems[key] = next;
+      else delete customItems[key];
+      delete counts[itemId];
+      delete maxCaps[itemId];
+      saveCustomItemsNow();
+      scheduleSaveCounts();
+      scheduleSaveMax();
+      buildAppDOM();
+      showToast("Removed custom item");
+    }
+
+    // Backup & Copy Modal
+    function openBackupModal() {
+      var doors = getMergedDoors();
+      var needLines = [];
+      var oosLines = [];
+
+      for (var d = 0; d < doors.length; d++) {
+        var door = doors[d];
+        var shortDoor = door.title.split("(")[0].replace(/\s+$/, "");
+        for (var s = 0; s < door.shelves.length; s++) {
+          var sh = door.shelves[s];
+          for (var i = 0; i < sh.items.length; i++) {
+            var it = sh.items[i];
+            var e = getEntry(it.id);
+            if (e.need > 0) {
+              needLines.push("- [" + shortDoor + "] " + it.name + " (" + it.size + ") — Need: " + e.need + (e.have !== "" ? " (Have: " + e.have + ")" : "") + (e.oos ? " [OOS]" : ""));
+            }
+            if (e.oos) {
+              oosLines.push("- [" + shortDoor + "] " + it.name + " (" + it.size + ")");
+            }
+          }
+        }
+      }
+
+      var summary = "BEER COOLER RESTOCK SUMMARY\n";
+      summary += "==============================\n";
+      summary += "ITEMS NEEDED (" + needLines.length + "):\n";
+      summary += needLines.length ? needLines.join("\n") : "(None)";
+      summary += "\n\nOUT OF STOCK IN BACK (" + oosLines.length + "):\n";
+      summary += oosLines.length ? oosLines.join("\n") : "(None)";
+
+      document.getElementById("summaryTxt").value = summary;
+
+      var backupObj = { v: 1, maxCaps: maxCaps, customItems: customItems };
+      document.getElementById("backupJsonTxt").value = JSON.stringify(backupObj);
+      document.getElementById("backupModal").style.display = "block";
+    }
+
+    function copyTextArea(elId, msg) {
+      var el = document.getElementById(elId);
+      el.focus();
+      el.select();
+      try {
+        el.setSelectionRange(0, 999999);
+        document.execCommand("copy");
+        showToast(msg);
+      } catch (e) {
+        showToast("Select text and tap Copy");
+      }
+    }
+
+    function restoreBackupJson() {
+      var raw = document.getElementById("backupJsonTxt").value.replace(/^\s+|\s+$/g, "");
+      if (!raw) {
+        showToast("Paste a backup code first");
+        return;
+      }
+      try {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          if (parsed.maxCaps) maxCaps = parsed.maxCaps;
+          if (parsed.customItems) customItems = parsed.customItems;
+          scheduleSaveMax();
+          saveCustomItemsNow();
+          closeModals();
+          buildAppDOM();
+          showToast("Backup restored successfully!");
+        } else {
+          showToast("Invalid backup format");
+        }
+      } catch (e) {
+        showToast("Invalid backup code");
+      }
+    }
+
+    function closeModals() {
+      document.getElementById("addModal").style.display = "none";
+      document.getElementById("backupModal").style.display = "none";
+      document.getElementById("scanModal").style.display = "none";
+      activeAddTarget = null;
+      activeScanState = null;
+    }
+
+    // Photo Snap & Multi-Flavor Tap-to-Dot Counter
+    function startShelfPhotoScan(shelfId) {
+      var shelfBlk = document.getElementById(shelfId);
+      if (!shelfBlk) return;
+
+      var rows = shelfBlk.getElementsByClassName("item-row");
+      var items = [];
+      for (var i = 0; i < rows.length; i++) {
+        var rId = rows[i].getAttribute("data-id");
+        var info = itemLookup[rId];
+        if (!info) continue;
+        var mVal = (maxCaps[rId] !== undefined && maxCaps[rId] !== "") ? maxCaps[rId] : "-";
+        items.push({
+          id: rId,
+          name: info.name,
+          size: info.size,
+          max: mVal,
+          count: 0,
+          color: SCAN_COLORS[items.length % SCAN_COLORS.length]
+        });
+      }
+      if (!items.length) return;
+
+      var titleSpan = shelfBlk.querySelector(".shelf-title-wrap span");
+      var titleText = titleSpan ? titleSpan.textContent : "Shelf Photo";
+
+      activeScanState = {
+        shelfId: shelfId,
+        title: titleText,
+        items: items,
+        activeIdx: 0,
+        dots: []
+      };
+
+      var camIn = document.getElementById("shelfCamInput");
+      camIn.value = "";
+      camIn.click();
+    }
+
+    function retakeShelfPhoto() {
+      if (!activeScanState) return;
+      var camIn = document.getElementById("shelfCamInput");
+      camIn.value = "";
+      camIn.click();
+    }
+
+    function onShelfPhotoSelected(ev) {
+      var files = ev.target && ev.target.files;
+      if (!files || !files.length || !activeScanState) return;
+
+      var file = files[0];
+      var reader = new FileReader();
+      reader.onload = function(loadEv) {
+        if (!activeScanState) return;
+        // Resize image gently via canvas so iPad mini 2 / mobile memory stays ultra-light
+        var tempImg = new Image();
+        tempImg.onload = function() {
+          var maxDim = 1200;
+          var w = tempImg.width;
+          var h = tempImg.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) {
+              h = Math.round(h * (maxDim / w));
+              w = maxDim;
+            } else {
+              w = Math.round(w * (maxDim / h));
+              h = maxDim;
+            }
+          }
+          var canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          var ctx = canvas.getContext("2d");
+          ctx.drawImage(tempImg, 0, 0, w, h);
+
+          var imgEl = document.getElementById("scanImg");
+          imgEl.src = canvas.toDataURL("image/jpeg", 0.82);
+
+          activeScanState.dots = [];
+          for (var i = 0; i < activeScanState.items.length; i++) {
+            activeScanState.items[i].count = 0;
+          }
+
+          document.getElementById("scanModalTitle").textContent = "Scan: " + activeScanState.title;
+          renderScanUI();
+          document.getElementById("scanModal").style.display = "block";
+        };
+        tempImg.src = loadEv.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function selectScanFlavor(idx) {
+      if (!activeScanState) return;
+      activeScanState.activeIdx = idx;
+      renderScanFlavorList();
+    }
+
+    function onScanImageTap(ev) {
+      if (!activeScanState) return;
+      var imgEl = document.getElementById("scanImg");
+      var rect = imgEl.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+
+      var clientX = ev.clientX;
+      var clientY = ev.clientY;
+      if (clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) return;
+
+      var stageRect = document.getElementById("scanStage").getBoundingClientRect();
+      var xPct = ((clientX - stageRect.left) / stageRect.width) * 100;
+      var yPct = ((clientY - stageRect.top) / stageRect.height) * 100;
+
+      var fIdx = activeScanState.activeIdx;
+      var itemObj = activeScanState.items[fIdx];
+      itemObj.count += 1;
+
+      activeScanState.dots.push({
+        itemIdx: fIdx,
+        xPct: xPct,
+        yPct: yPct,
+        num: itemObj.count
+      });
+
+      renderScanUI();
+    }
+
+    function undoLastScanDot() {
+      if (!activeScanState || !activeScanState.dots.length) return;
+      var removed = activeScanState.dots.pop();
+      var itemObj = activeScanState.items[removed.itemIdx];
+      if (itemObj && itemObj.count > 0) itemObj.count -= 1;
+      renderScanUI();
+    }
+
+    function clearScanDots() {
+      if (!activeScanState) return;
+      activeScanState.dots = [];
+      for (var i = 0; i < activeScanState.items.length; i++) {
+        activeScanState.items[i].count = 0;
+      }
+      renderScanUI();
+    }
+
+    function renderScanUI() {
+      renderScanDots();
+      renderScanFlavorList();
+    }
+
+    function renderScanDots() {
+      var layer = document.getElementById("scanDotsLayer");
+      if (!activeScanState) { layer.innerHTML = ""; return; }
+      var html = [];
+      for (var i = 0; i < activeScanState.dots.length; i++) {
+        var d = activeScanState.dots[i];
+        var color = activeScanState.items[d.itemIdx].color;
+        html.push('<div class="scan-dot" style="left:' + d.xPct.toFixed(2) + '%;top:' + d.yPct.toFixed(2) + '%;background:' + color + ';">' + d.num + '</div>');
+      }
+      layer.innerHTML = html.join("");
+    }
+
+    function renderScanFlavorList() {
+      var listEl = document.getElementById("scanFlavorList");
+      if (!activeScanState) { listEl.innerHTML = ""; return; }
+      var html = [];
+      for (var i = 0; i < activeScanState.items.length; i++) {
+        var it = activeScanState.items[i];
+        var isAct = (i === activeScanState.activeIdx);
+        html.push('<div class="scan-frow' + (isAct ? ' active' : '') + '" onclick="selectScanFlavor(' + i + ')">');
+        html.push('<div class="scan-fleft"><span class="scan-swatch" style="background:' + it.color + ';"></span><div><div class="scan-fname">' + esc(it.name) + '</div><div class="scan-fmeta">' + esc(it.size) + ' &bull; MAX: ' + esc(it.max) + '</div></div></div>');
+        html.push('<div class="scan-fcount">HAVE: ' + it.count + '</div>');
+        html.push('</div>');
+      }
+      listEl.innerHTML = html.join("");
+    }
+
+    function applyScanCounts() {
+      if (!activeScanState) return;
+      var updated = 0;
+      for (var i = 0; i < activeScanState.items.length; i++) {
+        var it = activeScanState.items[i];
+        // Apply if dots were tapped for this item, or if shelf already had a MAX set (so 0 dots means 0 on shelf)
+        if (it.count > 0 || (it.max !== "-" && it.max !== "")) {
+          var e = getEntry(it.id);
+          e.have = String(it.count);
+          recalcNeedFromHave(it.id, e);
+          saveEntry(it.id, e);
+          syncRowDOM(it.id);
+          updated++;
+        }
+      }
+      closeModals();
+      applyFilters(false);
+      showToast("Updated HAVE & NEED for " + updated + " shelf item" + (updated === 1 ? "" : "s"));
+    }
+
+    // Two-Tap Resets
+    function handleResetShift() {
+      var btn = document.getElementById("resetBtn");
+      if (!isResetConfirming) {
+        isResetConfirming = true;
+        btn.textContent = "Tap Again to Confirm Shift Reset";
+        clearTimeout(resetConfirmTimer);
+        resetConfirmTimer = setTimeout(function() {
+          isResetConfirming = false;
+          btn.textContent = "Reset Shift Counts (Keep MAX)";
+        }, 3500);
+        return;
+      }
+      isResetConfirming = false;
+      clearTimeout(resetConfirmTimer);
+      btn.textContent = "Reset Shift Counts (Keep MAX)";
+
+      counts = {};
+      try { localStorage.removeItem(KEY_COUNTS); } catch (e) {}
+
+      var rows = document.getElementsByClassName("item-row");
+      for (var i = 0; i < rows.length; i++) {
+        syncRowDOM(rows[i].getAttribute("data-id"));
+      }
+      applyFilters(false);
+      showToast("Shift counts & OOS cleared — MAX kept!");
+    }
+
+    function handleClearMax() {
+      var btn = document.getElementById("clearMaxBtn");
+      if (!isClearMaxConfirming) {
+        isClearMaxConfirming = true;
+        btn.textContent = "Tap Again to Clear All MAX";
+        clearTimeout(clearMaxConfirmTimer);
+        clearMaxConfirmTimer = setTimeout(function() {
+          isClearMaxConfirming = false;
+          btn.textContent = "Clear All MAX Capacities";
+        }, 3500);
+        return;
+      }
+      isClearMaxConfirming = false;
+      clearTimeout(clearMaxConfirmTimer);
+      btn.textContent = "Clear All MAX Capacities";
+
+      maxCaps = {};
+      shelfUndoSnapshots = {};
+      try { localStorage.removeItem(KEY_MAX); } catch (e) {}
+      var capInputs = document.getElementsByClassName("cap-in");
+      for (var i = 0; i < capInputs.length; i++) {
+        if (capInputs[i].id.indexOf("max_") === 0) capInputs[i].value = "";
+      }
+      var fillBtns = document.getElementsByClassName("shelf-fill-btn");
+      for (var j = 0; j < fillBtns.length; j++) {
+        fillBtns[j].textContent = "Fill Shelf from #1";
+        fillBtns[j].className = "shelf-fill-btn";
+      }
+      showToast("All MAX shelf capacities cleared");
+    }
+
+    // Boot
+    loadStorage();
+    buildAppDOM();
+    initOfflineCache();
+  </script>
+</body>
+</html>
