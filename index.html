@@ -64,10 +64,18 @@
     /* Main Container */
     .main { max-width: 1040px; margin: 0 auto; padding: 10px 10px 44px; }
     .door-sec { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; margin-bottom: 14px; overflow: hidden; }
-    .door-hdr { background: #1e293b; color: #ffffff; padding: 9px 12px; font-size: 15px; font-weight: 800; display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; -webkit-align-items: center; align-items: center; }
+    .door-hdr { background: #1e293b; color: #ffffff; padding: 9px 12px; font-size: 15px; font-weight: 800; display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; -webkit-align-items: center; align-items: center; gap: 8px; }
+    .door-hdr-right { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; gap: 8px; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
     .door-sub { font-size: 12px; font-weight: 700; color: #94a3b8; }
+    .door-edit-btn { height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid #475569; background: #334155; color: #e2e8f0; font-size: 11px; font-weight: 800; }
+    .door-edit-btn:active { background: #475569; }
+    body.edit-mode .door-edit-btn { background: #7c3aed; border-color: #a78bfa; color: #ffffff; }
     .shelf-hdr { background: #e2e8f0; color: #334155; padding: 5px 12px; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; border-top: 1px solid #cbd5e1; border-bottom: 1px solid #cbd5e1; display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; -webkit-align-items: center; align-items: center; gap: 8px; }
     .shelf-title-wrap { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-flex-wrap: wrap; flex-wrap: wrap; gap: 8px; }
+    .shelf-hdr-actions { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; gap: 6px; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+    .shelf-edit-btn { height: 26px; padding: 0 9px; border-radius: 6px; border: 1px solid #94a3b8; background: #ffffff; color: #1e293b; font-size: 11px; font-weight: 800; text-transform: none; letter-spacing: 0; }
+    .shelf-edit-btn:active { background: #cbd5e1; }
+    body.edit-mode .shelf-edit-btn { background: #7c3aed; border-color: #6d28d9; color: #ffffff; }
     .shelf-fill-btn { height: 26px; padding: 0 9px; border-radius: 6px; border: 1px solid #94a3b8; background: #ffffff; color: #1e293b; font-size: 11px; font-weight: 800; text-transform: none; letter-spacing: 0; }
     .shelf-fill-btn:active { background: #cbd5e1; }
     .shelf-fill-btn.undo-ready { background: #fef3c7; border-color: #d97706; color: #92400e; }
@@ -876,12 +884,14 @@
     var KEY_MAX = "cooler_max_capacities_v1";
     var KEY_CUSTOM = "cooler_custom_items_v1";
     var KEY_EDITS = "cooler_item_edits_v1";
+    var KEY_DELETED = "cooler_deleted_items_v1";
 
     // State
     var counts = {};       // id -> { have: "", need: 0, oos: false }
     var maxCaps = {};      // id -> string/number
     var customItems = {};  // "d2_0" -> [ { id, brand, name, size, sub, custom: true } ]
     var itemEdits = {};    // id -> { brand, name, size }
+    var deletedItems = {}; // id -> true
     var itemLookup = {};   // id -> { doorId, doorTitle, shelfName, name, size }
     var doorIds = [];
 
@@ -893,6 +903,7 @@
 
     var resetConfirmTimer = null, isResetConfirming = false;
     var clearMaxConfirmTimer = null, isClearMaxConfirming = false;
+    var deleteConfirmMap = {}; // id -> timeoutId
     var toastTimer = null, saveCountsTimer = null, saveMaxTimer = null, searchTimer = null;
     var firstMatchEl = null;
     var shelfUndoSnapshots = {}; // shelfId -> [ { id, max, need } ]
@@ -960,6 +971,10 @@
         var ed = localStorage.getItem(KEY_EDITS);
         if (ed) itemEdits = JSON.parse(ed) || {};
       } catch (e) { itemEdits = {}; }
+      try {
+        var del = localStorage.getItem(KEY_DELETED);
+        if (del) deletedItems = JSON.parse(del) || {};
+      } catch (e) { deletedItems = {}; }
     }
 
     function scheduleSaveCounts() {
@@ -982,6 +997,10 @@
 
     function saveItemEditsNow() {
       try { localStorage.setItem(KEY_EDITS, JSON.stringify(itemEdits)); } catch (e) {}
+    }
+
+    function saveDeletedItemsNow() {
+      try { localStorage.setItem(KEY_DELETED, JSON.stringify(deletedItems)); } catch (e) {}
     }
 
     function showToast(msg) {
@@ -1036,6 +1055,7 @@
           var items = [];
           for (var i = 0; i < bs.items.length; i++) {
             var baseIt = bs.items[i];
+            if (deletedItems[baseIt.id]) continue;
             var ov = itemEdits[baseIt.id];
             if (ov) {
               items.push({
@@ -1083,7 +1103,7 @@
                  esc(shortLabel) + '<span id="cbadge_' + door.id + '" class="chip-badge">0</span></button>';
 
         h.push('<div class="door-sec" id="sec_' + door.id + '" data-door="' + door.id + '">');
-        h.push('<div class="door-hdr"><span>' + esc(door.title) + '</span><span id="dsum_' + door.id + '" class="door-sub"></span></div>');
+        h.push('<div class="door-hdr"><span>' + esc(door.title) + '</span><div class="door-hdr-right"><span id="dsum_' + door.id + '" class="door-sub"></span><button type="button" class="door-edit-btn" onclick="toggleEditMode()">' + (isEditMode ? 'Done' : 'Edit') + '</button></div></div>');
 
         for (var s = 0; s < door.shelves.length; s++) {
           var shelf = door.shelves[s];
@@ -1092,8 +1112,9 @@
           var shelfFillHtml = (shelf.items.length > 1)
             ? '<button type="button" id="fillbtn_' + shelfId + '" class="shelf-fill-btn" onclick="toggleFillShelf(\'' + shelfId + '\',\'' + shelf.items[0].id + '\')">Fill Shelf from #1</button>'
             : '';
+          var shelfActionsHtml = '<div class="shelf-hdr-actions"><button type="button" class="add-item-btn" onclick="openAddModal(' + d + ',' + s + ')">+ Add Item</button><button type="button" class="shelf-edit-btn" onclick="toggleEditMode()">' + (isEditMode ? 'Done' : 'Edit') + '</button></div>';
           h.push('<div class="shelf-blk" id="' + shelfId + '">');
-          h.push('<div class="shelf-hdr"><div class="shelf-title-wrap"><span>' + esc(shelf.name) + '</span>' + scanBtnHtml + shelfFillHtml + '</div><button type="button" class="add-item-btn" onclick="openAddModal(' + d + ',' + s + ')">+ Add Item</button></div>');
+          h.push('<div class="shelf-hdr"><div class="shelf-title-wrap"><span>' + esc(shelf.name) + '</span>' + scanBtnHtml + shelfFillHtml + '</div>' + shelfActionsHtml + '</div>');
 
           var lastBrand = "";
           for (var i = 0; i < shelf.items.length; i++) {
@@ -1134,9 +1155,7 @@
 
             h.push('<div class="row-edit-btns">');
             h.push('<button type="button" class="mini-edit-btn" onclick="openEditItemModal(' + d + ',' + s + ',\'' + it.id + '\')">&#9998; Edit Item</button>');
-            if (it.custom) {
-              h.push('<button type="button" class="mini-del-btn" onclick="deleteCustomItem(\'' + door.id + '\',' + s + ',\'' + it.id + '\')">&times; Remove</button>');
-            }
+            h.push('<button type="button" id="delbtn_' + it.id + '" class="mini-del-btn" onclick="deleteAnyItem(\'' + door.id + '\',' + s + ',\'' + it.id + '\',' + (it.custom ? 'true' : 'false') + ')">&times; Delete</button>');
             h.push('</div>');
             h.push('</div>');
 
@@ -1482,17 +1501,23 @@
     function toggleEditMode() {
       isEditMode = !isEditMode;
       var btn = document.getElementById("btnEditMode");
+      var doorBtns = document.getElementsByClassName("door-edit-btn");
+      var shelfBtns = document.getElementsByClassName("shelf-edit-btn");
       if (isEditMode) {
         if (document.body.className.indexOf("edit-mode") === -1) {
           document.body.className = (document.body.className + " edit-mode").replace(/^\s+|\s+$/g, "");
         }
         btn.className = "tool-btn edit-on";
         btn.textContent = "Done Editing Items";
-        showToast("Edit mode on — tap 'Edit Item' or '+ Add Item'");
+        for (var i = 0; i < doorBtns.length; i++) doorBtns[i].textContent = "Done";
+        for (var k = 0; k < shelfBtns.length; k++) shelfBtns[k].textContent = "Done";
+        showToast("Edit mode on — tap 'Edit Item', 'Delete', or '+ Add Item'");
       } else {
         document.body.className = document.body.className.replace(/\bedit-mode\b/g, "").replace(/\s+/g, " ").replace(/^\s+|\s+$/g, "");
         btn.className = "tool-btn";
         btn.textContent = "+ Add / Edit Items";
+        for (var j = 0; j < doorBtns.length; j++) doorBtns[j].textContent = "Edit";
+        for (var m = 0; m < shelfBtns.length; m++) shelfBtns[m].textContent = "Edit";
       }
     }
 
@@ -1792,22 +1817,45 @@
       showToast("Added " + name);
     }
 
-    function deleteCustomItem(doorId, shelfIdx, itemId) {
-      var key = doorId + "_" + shelfIdx;
-      if (!customItems[key]) return;
-      var next = [];
-      for (var i = 0; i < customItems[key].length; i++) {
-        if (customItems[key][i].id !== itemId) next.push(customItems[key][i]);
+    function deleteAnyItem(doorId, shelfIdx, itemId, isCustom) {
+      var btn = document.getElementById("delbtn_" + itemId);
+      if (!deleteConfirmMap[itemId]) {
+        if (btn) btn.textContent = "Confirm Delete?";
+        deleteConfirmMap[itemId] = setTimeout(function() {
+          delete deleteConfirmMap[itemId];
+          var b = document.getElementById("delbtn_" + itemId);
+          if (b) b.textContent = "\u00D7 Delete";
+        }, 3000);
+        return;
       }
-      if (next.length) customItems[key] = next;
-      else delete customItems[key];
+
+      clearTimeout(deleteConfirmMap[itemId]);
+      delete deleteConfirmMap[itemId];
+
+      if (isCustom) {
+        var key = doorId + "_" + shelfIdx;
+        if (customItems[key]) {
+          var next = [];
+          for (var i = 0; i < customItems[key].length; i++) {
+            if (customItems[key][i].id !== itemId) next.push(customItems[key][i]);
+          }
+          if (next.length) customItems[key] = next;
+          else delete customItems[key];
+          saveCustomItemsNow();
+        }
+      } else {
+        deletedItems[itemId] = true;
+        delete itemEdits[itemId];
+        saveDeletedItemsNow();
+        saveItemEditsNow();
+      }
+
       delete counts[itemId];
       delete maxCaps[itemId];
-      saveCustomItemsNow();
       scheduleSaveCounts();
       scheduleSaveMax();
       buildAppDOM();
-      showToast("Removed custom item");
+      showToast("Deleted item");
     }
 
     // Backup & Copy Modal
@@ -1843,7 +1891,7 @@
 
       document.getElementById("summaryTxt").value = summary;
 
-      var backupObj = { v: 1, maxCaps: maxCaps, customItems: customItems, itemEdits: itemEdits };
+      var backupObj = { v: 1, maxCaps: maxCaps, customItems: customItems, itemEdits: itemEdits, deletedItems: deletedItems };
       document.getElementById("backupJsonTxt").value = JSON.stringify(backupObj);
       document.getElementById("backupModal").style.display = "block";
     }
@@ -1873,9 +1921,11 @@
           if (parsed.maxCaps) maxCaps = parsed.maxCaps;
           if (parsed.customItems) customItems = parsed.customItems;
           if (parsed.itemEdits) itemEdits = parsed.itemEdits;
+          if (parsed.deletedItems) deletedItems = parsed.deletedItems;
           scheduleSaveMax();
           saveCustomItemsNow();
           saveItemEditsNow();
+          saveDeletedItemsNow();
           closeModals();
           buildAppDOM();
           showToast("Backup restored successfully!");
