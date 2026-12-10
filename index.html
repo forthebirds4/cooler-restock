@@ -180,6 +180,10 @@
 
     /* Toast */
     .toast { position: fixed; bottom: 18px; left: 50%; -webkit-transform: translateX(-50%); transform: translateX(-50%); background: #0f172a; color: #ffffff; padding: 10px 18px; border-radius: 20px; font-size: 13px; font-weight: 700; z-index: 1000; display: none; white-space: nowrap; }
+
+    /* Floating Return to Top Button (All Doors Scroll) */
+    .top-btn { position: fixed; bottom: 18px; right: 14px; height: 42px; padding: 0 14px; border-radius: 21px; border: 2px solid #93c5fd; background: #1e293b; color: #ffffff; font-size: 13px; font-weight: 800; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.35); z-index: 850; display: none; }
+    .top-btn:active { background: #2563eb; }
   </style>
 </head>
 <body>
@@ -303,6 +307,7 @@
   </div>
 
   <div id="toast" class="toast"></div>
+  <button type="button" id="backTopBtn" class="top-btn" onclick="scrollToTop()">&uarr; Top</button>
 
   <script>
     // Complete Cooler Inventory (Doors 2-14, Top-to-Bottom)
@@ -663,7 +668,7 @@
       ]},
       { id: "d8", title: "Door 8 (Corona Headquarters)", shelves: [
         { name: "Shelf 1 (Top — 6-Pack Bottles)", items: [
-          { id: "d8_s1_1", brand: "", name: "Modelo Especial (Red / Special)", size: "6-pack Bottles", sub: false },
+          { id: "d8_s1_1", brand: "", name: "Modelo Noche Especial", size: "6-pack Bottles", sub: false },
           { id: "d8_s1_2", brand: "Corona (6-Pack Bottles)", name: "Coronita Extra (Mini Bottles)", size: "6-pack 7oz Bottles", sub: true },
           { id: "d8_s1_3", brand: "Corona (6-Pack Bottles)", name: "Corona Extra", size: "6-pack Bottles", sub: true },
           { id: "d8_s1_4", brand: "Corona (6-Pack Bottles)", name: "Corona Light", size: "6-pack Bottles", sub: true },
@@ -701,37 +706,39 @@
           { id: "d9_s1_4", brand: "Dos Equis", name: "Dos Equis Lager", size: "6-pack Bottles", sub: true }
         ]},
         { name: "Shelf 2 (Firestone Walker 805)", items: [
+          { id: "d9_s2_0", brand: "Firestone Walker 805", name: "805 Cerveza", size: "6-pack Bottles", sub: true },
           { id: "d9_s2_1", brand: "Firestone Walker 805", name: "805 Original", size: "6-pack Bottles", sub: true },
           { id: "d9_s2_2", brand: "Firestone Walker 805", name: "805 Original", size: "12-pack Bottles", sub: true },
           { id: "d9_s2_3", brand: "Firestone Walker 805", name: "805 Cerveza", size: "12-pack Cans", sub: true }
         ]},
-        { name: "Shelf 3 (Bohemia, Tecate & Heineken)", items: [
+        { name: "Shelf 3 (Bohemia, Tecate & Alaskan Amber)", items: [
           { id: "d9_s3_1", brand: "", name: "Bohemia", size: "6-pack Bottles", sub: false },
           { id: "d9_s3_2", brand: "Tecate", name: "Tecate Original", size: "18-pack Cans", sub: true },
           { id: "d9_s3_3", brand: "Tecate", name: "Tecate Light", size: "18-pack Cans", sub: true },
-          { id: "d9_s3_4", brand: "", name: "Heineken", size: "12-pack Cans", sub: false }
+          { id: "d9_s3_4", brand: "", name: "Alaskan Amber", size: "6-pack Bottles", sub: false }
         ]},
         { name: "Shelf 4 (12-Pack Import Bottles)", items: [
           { id: "d9_s4_1", brand: "", name: "Bohemia", size: "12-pack Bottles", sub: false },
+          { id: "d9_s4_mid", brand: "", name: "Unknown / Blank Slot (OOS)", size: "6-pack Bottles", sub: false },
           { id: "d9_s4_2", brand: "", name: "Dos Equis Lager", size: "12-pack Bottles", sub: false }
         ]},
-        { name: "Shelf 5 (Pacifico & Blue Moon)", items: [
-          { id: "d9_s5_1", brand: "", name: "Pacifico Clara", size: "12-pack Bottles", sub: false },
+        { name: "Shelf 5 (Victoria, Pacifico & Blue Moon)", items: [
+          { id: "d9_s5_0", brand: "", name: "Victoria", size: "12-pack Cans", sub: false },
+          { id: "d9_s5_1", brand: "", name: "Pacifico Clara", size: "12-pack Cans", sub: false },
           { id: "d9_s5_2", brand: "", name: "Pacifico Clara", size: "18-pack Cans", sub: false },
-          { id: "d9_s5_3", brand: "Blue Moon", name: "Blue Moon Belgian White", size: "12-pack Bottles", sub: true },
-          { id: "d9_s5_4", brand: "Blue Moon", name: "Blue Moon Belgian White", size: "6-pack Bottles", sub: true }
+          { id: "d9_s5_4", brand: "", name: "Blue Moon Belgian White", size: "6-pack Bottles", sub: false }
         ]},
-        { name: "Shelf 6 (Bottom — 12-Pack Cans)", items: [
-          { id: "d9_s6_1", brand: "", name: "Pacifico Clara", size: "12-pack Cans", sub: false },
-          { id: "d9_s6_2", brand: "Blue Moon (Cans)", name: "Blue Moon Belgian White", size: "12-pack Cans", sub: true },
-          { id: "d9_s6_3", brand: "Blue Moon (Cans)", name: "Blue Moon Variety Pack", size: "12-pack Cans", sub: true }
+        { name: "Shelf 6 (Bottom — 12-Packs)", items: [
+          { id: "d9_s6_1", brand: "", name: "Pacifico Clara", size: "12-pack Bottles", sub: false },
+          { id: "d9_s6_3", brand: "", name: "Blue Moon Variety Pack", size: "12-pack Cans", sub: false }
         ]}
       ]},
       { id: "d10", title: "Door 10 (Craft Beer 6-Packs & 12-Packs)", shelves: [
         { name: "Shelf 1 (Top — Craft IPA 6-Packs)", items: [
           { id: "d10_s1_1", brand: "", name: "Lagunitas Maximus Colossal IPA", size: "6-pack Bottles", sub: false },
           { id: "d10_s1_2", brand: "Voodoo Ranger", name: "Voodoo Ranger Imperial IPA", size: "6-pack Bottles", sub: true },
-          { id: "d10_s1_3", brand: "Voodoo Ranger", name: "Voodoo Ranger Juice Force / Sweet Ride", size: "6-pack Bottles", sub: true }
+          { id: "d10_s1_3", brand: "Voodoo Ranger", name: "Voodoo Ranger Sweet Ride", size: "6-pack Bottles", sub: true },
+          { id: "d10_s1_4", brand: "Voodoo Ranger", name: "Voodoo Ranger Fruit Force", size: "6-pack Bottles", sub: true }
         ]},
         { name: "Shelf 2 (Victory, Asahi & Sapporo)", items: [
           { id: "d10_s2_1", brand: "Victory", name: "Victory Golden Monkey", size: "6-pack Bottles", sub: true },
@@ -745,47 +752,51 @@
           { id: "d10_s3_3", brand: "Lagunitas", name: "Lagunitas IPA", size: "6-pack Bottles", sub: true },
           { id: "d10_s3_4", brand: "", name: "Shiner Bock", size: "6-pack Bottles", sub: false }
         ]},
-        { name: "Shelf 4 (Craft 6 & 12-Packs)", items: [
-          { id: "d10_s4_1", brand: "", name: "Big Sky / Assorted Craft", size: "6-pack Bottles", sub: false },
-          { id: "d10_s4_2", brand: "", name: "Golden Road Mango Cart", size: "12-pack Cans", sub: false },
-          { id: "d10_s4_3", brand: "", name: "Elysian Space Dust IPA", size: "6-pack Bottles", sub: false }
+        { name: "Shelf 4 (Craft 6-Packs)", items: [
+          { id: "d10_s4_1", brand: "", name: "Red Horse", size: "6-pack Bottles", sub: false },
+          { id: "d10_s4_2", brand: "", name: "Sierra Nevada Mango Little Thing", size: "6-pack Bottles", sub: false },
+          { id: "d10_s4_3", brand: "", name: "Unknown / Blank Slot (OOS)", size: "6-pack Bottles", sub: false },
+          { id: "d10_s4_4", brand: "", name: "Unknown / Blank Slot (OOS)", size: "6-pack Bottles", sub: false }
         ]},
         { name: "Shelf 5 (Craft 6-Packs)", items: [
-          { id: "d10_s5_1", brand: "", name: "Deschutes Fresh Squeezed IPA", size: "6-pack Bottles", sub: false },
+          { id: "d10_s5_1", brand: "", name: "Atomic Duck", size: "6-pack Cans", sub: false },
           { id: "d10_s5_2", brand: "", name: "Red Stripe Jamaican Lager", size: "6-pack Bottles", sub: false },
           { id: "d10_s5_3", brand: "", name: "Stone IPA", size: "6-pack Bottles", sub: false },
           { id: "d10_s5_4", brand: "", name: "Sierra Nevada Pale Ale", size: "6-pack Bottles", sub: false }
         ]},
         { name: "Shelf 6 (Bottom — Craft 6 & 12-Packs)", items: [
-          { id: "d10_s6_1", brand: "", name: "Sierra Nevada Torpedo / Hazy Little Thing", size: "6-pack Bottles", sub: false },
+          { id: "d10_s6_1", brand: "", name: "Unknown / Blank Slot (OOS)", size: "6-pack Bottles", sub: false },
           { id: "d10_s6_2", brand: "", name: "Firestone Walker Mind Haze IPA", size: "12-pack Cans", sub: false },
-          { id: "d10_s6_3", brand: "", name: "Golden Road Variety / Wolf Pup", size: "12-pack Cans", sub: false }
+          { id: "d10_s6_3", brand: "", name: "Unknown / Blank Slot (Edit Later)", size: "12-pack Cans", sub: false },
+          { id: "d10_s6_4", brand: "", name: "Unknown / Blank Slot (Edit Later)", size: "12-pack Cans", sub: false }
         ]}
       ]},
       { id: "d11", title: "Door 11 (Domestic Beer — Bud, Coors, Miller)", shelves: [
         { name: "Shelf 1 (Top — 6-Packs)", items: [
+          { id: "d11_s1_0", brand: "", name: "Budweiser", size: "6-pack Bottles", sub: false },
           { id: "d11_s1_1", brand: "", name: "Bud Light", size: "6-pack Bottles", sub: false },
           { id: "d11_s1_2", brand: "Coors Light", name: "Coors Light", size: "6-pack Bottles", sub: true },
           { id: "d11_s1_3", brand: "Coors Light", name: "Coors Light Aluminum Pints", size: "6-pack 16oz Cans", sub: true }
         ]},
-        { name: "Shelf 2 (Bud & Bud Light 12-Packs)", items: [
+        { name: "Shelf 2 (Bud & Bud Light 12 & 8-Packs)", items: [
           { id: "d11_s2_1", brand: "", name: "Budweiser", size: "12-pack Cans", sub: false },
-          { id: "d11_s2_2", brand: "Bud Light", name: "Bud Light", size: "12-pack Cans", sub: true },
-          { id: "d11_s2_3", brand: "Bud Light", name: "Bud Light Aluminum Pints", size: "12-pack 16oz Cans", sub: true }
+          { id: "d11_s2_2", brand: "Bud Light", name: "Bud Light Aluminum Pints", size: "12-pack 16oz Cans", sub: true },
+          { id: "d11_s2_3", brand: "Bud Light", name: "Bud Light Aluminum Pints", size: "8-pack 16oz Cans", sub: true }
         ]},
         { name: "Shelf 3 (Miller High Life)", items: [
-          { id: "d11_s3_1", brand: "Miller High Life", name: "Miller High Life", size: "12-pack Bottles", sub: true },
-          { id: "d11_s3_2", brand: "Miller High Life", name: "Miller High Life", size: "12-pack Cans", sub: true }
+          { id: "d11_s3_1", brand: "Miller High Life", name: "Miller High Life (Slot 1)", size: "12-pack Bottles", sub: true },
+          { id: "d11_s3_2", brand: "Miller High Life", name: "Miller High Life (Slot 2)", size: "12-pack Bottles", sub: true }
         ]},
-        { name: "Shelf 4 (18-Packs)", items: [
+        { name: "Shelf 4 (18-Packs & 12-Pack Cans)", items: [
           { id: "d11_s4_1", brand: "", name: "Bud Light", size: "18-pack Cans", sub: false },
           { id: "d11_s4_2", brand: "", name: "Budweiser", size: "18-pack Cans", sub: false },
-          { id: "d11_s4_3", brand: "", name: "Bud Light", size: "18-pack Bottles", sub: false }
+          { id: "d11_s4_3", brand: "", name: "Budweiser", size: "12-pack Cans", sub: false },
+          { id: "d11_s4_4", brand: "", name: "Bud Light", size: "12-pack Cans", sub: false }
         ]},
         { name: "Shelf 5 (Bottom — 12-Packs)", items: [
           { id: "d11_s5_1", brand: "", name: "Bud Light", size: "12-pack Bottles", sub: false },
           { id: "d11_s5_2", brand: "", name: "Budweiser", size: "12-pack Bottles", sub: false },
-          { id: "d11_s5_3", brand: "", name: "Pabst Blue Ribbon", size: "12-pack Cans", sub: false }
+          { id: "d11_s5_3", brand: "", name: "Budweiser Aluminum Pints", size: "12-pack 16oz Cans", sub: false }
         ]}
       ]},
       { id: "d12", title: "Door 12 (Value Beer, Non-Alcoholic & Flavored)", shelves: [
@@ -795,24 +806,28 @@
           { id: "d12_s1_3", brand: "", name: "Pabst Blue Ribbon", size: "6-pack 16oz Cans", sub: false },
           { id: "d12_s1_4", brand: "", name: "Bud Ice", size: "6-pack 16oz Cans", sub: false }
         ]},
-        { name: "Shelf 2 (Flavored 6-Packs)", items: [
+        { name: "Shelf 2 (Coors Stubbies & Flavored 6-Packs)", items: [
+          { id: "d12_s2_0", brand: "", name: "Coors Banquet", size: "6-pack Stubby Bottles", sub: false },
           { id: "d12_s2_1", brand: "Jack Daniel's Country Cocktails", name: "Jack Daniel's Downhome Punch", size: "6-pack Bottles", sub: true },
           { id: "d12_s2_2", brand: "Jack Daniel's Country Cocktails", name: "Jack Daniel's Watermelon Punch", size: "6-pack Bottles", sub: true },
           { id: "d12_s2_3", brand: "", name: "Smirnoff Ice Blue Raspberry", size: "6-pack Bottles", sub: false }
         ]},
         { name: "Shelf 3 (Non-Alcoholic)", items: [
-          { id: "d12_s3_1", brand: "Corona Non-Alcoholic", name: "Corona Non-Alcoholic", size: "12-pack Bottles", sub: true },
+          { id: "d12_s3_1", brand: "Corona Non-Alcoholic", name: "Corona Non-Alcoholic", size: "12-pack Cans", sub: true },
           { id: "d12_s3_2", brand: "Corona Non-Alcoholic", name: "Corona Non-Alcoholic", size: "6-pack Bottles", sub: true },
-          { id: "d12_s3_3", brand: "", name: "Budweiser Zero Non-Alcoholic", size: "12-pack Cans", sub: false },
+          { id: "d12_s3_3", brand: "", name: "Budweiser Zero Non-Alcoholic", size: "12-pack Bottles", sub: false },
           { id: "d12_s3_4", brand: "", name: "Heineken 0.0 Non-Alcoholic", size: "6-pack Bottles", sub: false }
         ]},
         { name: "Shelf 4 (Miller Lite 12-Packs)", items: [
-          { id: "d12_s4_1", brand: "Miller Lite (12-Packs)", name: "Miller Lite", size: "12-pack Bottles", sub: true },
-          { id: "d12_s4_2", brand: "Miller Lite (12-Packs)", name: "Miller Lite", size: "12-pack Cans", sub: true }
+          { id: "d12_s4_1", brand: "", name: "Unknown / Blank Slot (OOS)", size: "12-pack", sub: false },
+          { id: "d12_s4_2", brand: "", name: "Unknown / Blank Slot (OOS)", size: "12-pack", sub: false },
+          { id: "d12_s4_3", brand: "", name: "Miller Lite", size: "12-pack Cans", sub: false }
         ]},
         { name: "Shelf 5 (Miller Lite 18-Packs)", items: [
-          { id: "d12_s5_1", brand: "Miller Lite (18-Packs)", name: "Miller Lite", size: "18-pack Cans", sub: true },
-          { id: "d12_s5_2", brand: "Miller Lite (18-Packs)", name: "Miller Lite", size: "18-pack Bottles", sub: true }
+          { id: "d12_s5_1", brand: "", name: "Unknown / Blank Slot (OOS)", size: "18-pack", sub: false },
+          { id: "d12_s5_2", brand: "", name: "Unknown / Blank Slot (OOS)", size: "18-pack", sub: false },
+          { id: "d12_s5_3", brand: "", name: "Unknown / Blank Slot (OOS)", size: "18-pack", sub: false },
+          { id: "d12_s5_4", brand: "", name: "Miller Lite", size: "18-pack Cans", sub: false }
         ]},
         { name: "Shelf 6 (Bottom — Value 12-Pack Cans)", items: [
           { id: "d12_s6_1", brand: "", name: "Pabst Blue Ribbon", size: "12-pack Cans", sub: false },
@@ -830,6 +845,7 @@
         ]},
         { name: "Shelf 2 (Smirnoff Ice 6-Packs)", items: [
           { id: "d13_s2_1", brand: "Smirnoff Ice (6-Packs)", name: "Smirnoff Ice Red, White & Berry", size: "6-pack Bottles", sub: true },
+          { id: "d13_s2_0", brand: "Smirnoff Ice (6-Packs)", name: "Smirnoff Ice Original", size: "6-pack Bottles", sub: true },
           { id: "d13_s2_2", brand: "Smirnoff Ice (6-Packs)", name: "Smirnoff Ice Screwdriver", size: "6-pack Bottles", sub: true },
           { id: "d13_s2_3", brand: "Smirnoff Ice (6-Packs)", name: "Smirnoff Ice Pink Lemonade", size: "6-pack Bottles", sub: true },
           { id: "d13_s2_4", brand: "Smirnoff Ice (6-Packs)", name: "Smirnoff Ice Green Apple", size: "6-pack Bottles", sub: true }
@@ -838,23 +854,33 @@
           { id: "d13_s3_1", brand: "", name: "Lucky One Lemonade Variety Pack", size: "12-pack Cans", sub: false },
           { id: "d13_s3_2", brand: "Jack Daniel's", name: "Jack Daniel's & Coca-Cola Zero Sugar", size: "6-pack Cans", sub: true },
           { id: "d13_s3_3", brand: "Jack Daniel's", name: "Jack Daniel's & Coca-Cola Original", size: "6-pack Cans", sub: true },
-          { id: "d13_s3_4", brand: "Jack Daniel's", name: "Jack Daniel's Country Cocktails Flavors Pack", size: "12-pack Bottles", sub: true }
+          { id: "d13_s3_4", brand: "Jack Daniel's", name: "Jack Daniel's Country Cocktails Flavors Pack", size: "6-pack Bottles", sub: true }
         ]},
-        { name: "Shelf 4 (White Claw 12-Pack Cans)", items: [
-          { id: "d13_s4_1", brand: "White Claw (12-Packs)", name: "White Claw Black Cherry", size: "12-pack Cans", sub: true },
-          { id: "d13_s4_2", brand: "White Claw (12-Packs)", name: "White Claw Variety Pack No. 1", size: "12-pack Cans", sub: true },
-          { id: "d13_s4_3", brand: "White Claw (12-Packs)", name: "White Claw Variety Pack No. 2 / Surge", size: "12-pack Cans", sub: true },
-          { id: "d13_s4_4", brand: "White Claw (12-Packs)", name: "White Claw Variety Pack No. 3", size: "12-pack Cans", sub: true },
-          { id: "d13_s4_5", brand: "White Claw (12-Packs)", name: "White Claw Surf / Peach Variety Pack", size: "12-pack Cans", sub: true }
+        { name: "Shelf 4 (Lucky One & White Claw 6-Packs)", items: [
+          { id: "d13_s4_1", brand: "", name: "Lucky One Sweet Tea + Vodka", size: "6-pack Cans", sub: false },
+          { id: "d13_s4_2", brand: "", name: "Unknown / Blank Slot (OOS)", size: "6-pack Cans", sub: false },
+          { id: "d13_s4_3", brand: "White Claw (6-Packs)", name: "White Claw Raspberry", size: "6-pack Cans", sub: true },
+          { id: "d13_s4_4", brand: "White Claw (6-Packs)", name: "White Claw Lime", size: "6-pack Cans", sub: true },
+          { id: "d13_s4_5", brand: "White Claw (6-Packs)", name: "White Claw Peach", size: "6-pack Cans", sub: true }
         ]},
-        { name: "Shelf 5 (Cayman Jack, Surge & Truly)", items: [
-          { id: "d13_s5_1", brand: "Cayman Jack", name: "Cayman Jack Margarita Variety Pack", size: "12-pack Cans", sub: true },
-          { id: "d13_s5_2", brand: "Cayman Jack", name: "Cayman Jack Original Margarita", size: "12-pack Cans", sub: true },
-          { id: "d13_s5_3", brand: "", name: "White Claw Surge Variety Pack", size: "12-pack Cans", sub: false },
-          { id: "d13_s5_4", brand: "", name: "Truly Variety Pack", size: "12-pack Cans", sub: false }
+        { name: "Shelf 5 (White Claw 6-Packs)", items: [
+          { id: "d13_s5_1", brand: "White Claw (6-Packs)", name: "White Claw Ruby Grapefruit", size: "6-pack Cans", sub: true },
+          { id: "d13_s5_2", brand: "White Claw (6-Packs)", name: "White Claw Mango", size: "6-pack Cans", sub: true },
+          { id: "d13_s5_3", brand: "White Claw (6-Packs)", name: "White Claw Blackberry", size: "6-pack Cans", sub: true },
+          { id: "d13_s5_4", brand: "White Claw (6-Packs)", name: "White Claw Raspberry", size: "6-pack Cans", sub: true },
+          { id: "d13_s5_5", brand: "White Claw (6-Packs)", name: "White Claw Black Cherry", size: "6-pack Cans", sub: true }
         ]},
-        { name: "Shelf 6 (Bottom — White Claw Case)", items: [
-          { id: "d13_s6_1", brand: "", name: "White Claw Variety Pack", size: "24-pack Case", sub: false }
+        { name: "Shelf 6 (White Claw Case & 12-Packs)", items: [
+          { id: "d13_s6_1", brand: "", name: "White Claw Variety Pack", size: "24-pack Case", sub: false },
+          { id: "d13_s6_2", brand: "", name: "Unknown / Blank Slot (White Claw 12-Pack OOS)", size: "12-pack Cans", sub: false },
+          { id: "d13_s6_3", brand: "", name: "Unknown / Blank Slot (White Claw 12-Pack OOS)", size: "12-pack Cans", sub: false },
+          { id: "d13_s6_4", brand: "", name: "White Claw Regular Variety Pack", size: "12-pack Cans", sub: false }
+        ]},
+        { name: "Shelf 7 (Bottom — White Claw Surge & Cayman Jack 12-Packs)", items: [
+          { id: "d13_s7_1", brand: "White Claw Surge", name: "White Claw Surge Variety Pack", size: "12-pack Cans", sub: true },
+          { id: "d13_s7_2", brand: "White Claw Surge", name: "White Claw Surge Variety Pack No. 2", size: "12-pack Cans", sub: true },
+          { id: "d13_s7_3", brand: "Cayman Jack", name: "Cayman Jack Margarita Variety Pack", size: "12-pack Cans", sub: true },
+          { id: "d13_s7_4", brand: "Cayman Jack", name: "Cayman Jack Original Margarita", size: "12-pack Cans", sub: true }
         ]}
       ]},
       { id: "d14", title: "Door 14 (Rightmost — Michelob Ultra)", shelves: [
@@ -1528,6 +1554,7 @@
       activeDoor = doorId;
       updateChipStyles();
       applyFilters(false);
+      updateTopBtnVisibility();
     }
 
     function updateChipStyles() {
@@ -1537,6 +1564,21 @@
         var did = doorIds[d];
         var chip = document.getElementById("chip_" + did);
         if (chip) chip.className = "door-chip" + (activeDoor === did ? " active" : "");
+      }
+    }
+
+    function scrollToTop() {
+      window.scrollTo(0, 0);
+    }
+
+    function updateTopBtnVisibility() {
+      var btn = document.getElementById("backTopBtn");
+      if (!btn) return;
+      var scrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
+      if (activeDoor === "all" && scrollY > 280) {
+        btn.style.display = "block";
+      } else {
+        btn.style.display = "none";
       }
     }
 
@@ -2462,6 +2504,8 @@
     loadStorage();
     buildAppDOM();
     initOfflineCache();
+    window.addEventListener("scroll", updateTopBtnVisibility, { passive: true });
+    updateTopBtnVisibility();
   </script>
 </body>
 </html>
