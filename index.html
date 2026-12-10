@@ -1075,6 +1075,14 @@
         .replace(/"/g, "&quot;");
     }
 
+    function normSearchText(str) {
+      var s = String(str || "").toLowerCase();
+      if (s.normalize) {
+        s = s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      }
+      return s.replace(/['’`]/g, "").replace(/[^a-z0-9#\s]+/g, " ").replace(/\s+/g, " ").replace(/^\s+|\s+$/g, "");
+    }
+
     function parseNonNegInt(val) {
       var cleaned = String(val).replace(/[^0-9]/g, "");
       if (!cleaned) return 0;
@@ -1245,7 +1253,7 @@
             if (e.oos) rowCls += " st-oos";
             else if (e.need > 0) rowCls += " st-need";
 
-            var sBlob = ("#" + posNum + " " + it.name + " " + (it.brand || "") + " " + it.size + " " + shortLabel + " " + shelf.name).toLowerCase();
+            var sBlob = normSearchText("#" + posNum + " " + it.name + " " + (it.brand || "") + " " + it.size + " " + shortLabel);
 
             h.push('<div class="' + rowCls + '" id="row_' + it.id + '" data-id="' + it.id + '" data-search="' + esc(sBlob) + '">');
             h.push('<div class="item-info">');
@@ -1587,7 +1595,7 @@
       document.getElementById("searchClear").style.display = val.length > 0 ? "block" : "none";
       clearTimeout(searchTimer);
       searchTimer = setTimeout(function() {
-        searchQuery = val.toLowerCase().replace(/^\s+|\s+$/g, "");
+        searchQuery = normSearchText(val);
         applyFilters(false);
       }, 90);
     }
@@ -1598,7 +1606,7 @@
         if (ev.preventDefault) ev.preventDefault();
         clearTimeout(searchTimer);
         var val = document.getElementById("searchInput").value;
-        searchQuery = val.toLowerCase().replace(/^\s+|\s+$/g, "");
+        searchQuery = normSearchText(val);
         applyFilters(true);
         document.getElementById("searchInput").blur();
       }
