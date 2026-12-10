@@ -95,6 +95,7 @@
 
     .item-info { -webkit-flex: 1 1 200px; flex: 1 1 200px; padding-right: 8px; margin-bottom: 4px; }
     .item-name { font-size: 15px; font-weight: 700; color: #0f172a; }
+    .pos-num { font-size: 12px; font-weight: 400; color: #94a3b8; margin-right: 6px; display: inline-block; min-width: 18px; }
     .sub-arrow { color: #64748b; margin-right: 5px; font-weight: 800; }
     .item-meta { margin-top: 2px; }
     .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 4px; margin-right: 4px; }
@@ -239,6 +240,8 @@
         <h3 id="addModalTitle">Add Item to Shelf</h3>
         <button type="button" class="close-btn" onclick="closeModals()">Close</button>
       </div>
+      <label class="field-lbl">Slot Position # on Shelf (1 = Leftmost)</label>
+      <input type="tel" id="addPosIn" class="txt-in" placeholder="e.g. 1 (leave blank for end of shelf)">
       <label class="field-lbl">Brand Name (Optional Header)</label>
       <input type="text" id="addBrandIn" class="txt-in" placeholder="e.g. BeatBox or White Claw">
       <label class="field-lbl">Item / Flavor Name *</label>
@@ -382,36 +385,37 @@
       { id: "d3", title: "Door 3 (Seltzers & Flavored Malt Singles)", shelves: [
         { name: "Shelf 1 (Top — Vodka Seltzers)", items: [
           { id: "d3_s1_1", brand: "", name: "NÜTRL Orange", size: "12oz Can", sub: false },
-          { id: "d3_s1_2", brand: "Absolut", name: "Absolut Vodka Cranberry", size: "12oz Can", sub: true },
-          { id: "d3_s1_3", brand: "Absolut", name: "Absolut Vodka Pineapple", size: "12oz Can", sub: true },
-          { id: "d3_s1_4", brand: "", name: "-196 Vodka Seltzer Strawberry", size: "12oz Can", sub: false },
-          { id: "d3_s1_5", brand: "High Noon", name: "High Noon Tequila Seltzer Lime", size: "12oz Can", sub: true },
-          { id: "d3_s1_6", brand: "High Noon", name: "High Noon Vodka Seltzer Peach", size: "12oz Can", sub: true },
-          { id: "d3_s1_7", brand: "High Noon", name: "High Noon Vodka Seltzer Pineapple", size: "12oz Can", sub: true },
-          { id: "d3_s1_8", brand: "High Noon", name: "High Noon Vodka Iced Tea Original", size: "12oz Can", sub: true }
+          { id: "d3_s1_2", brand: "Absolut", name: "Absolut Vodka Cranberry", size: "19.2oz Can", sub: true },
+          { id: "d3_s1_3", brand: "Absolut", name: "Absolut Vodka Cran Pineapple", size: "19.2oz Can", sub: true },
+          { id: "d3_s1_4", brand: "", name: "-196 Strawberry & Pineapple", size: "19.2oz Can", sub: false },
+          { id: "d3_s1_5", brand: "High Noon", name: "High Noon Tequila Seltzer Lime", size: "24oz Can", sub: true },
+          { id: "d3_s1_6", brand: "High Noon", name: "High Noon Vodka Seltzer Peach", size: "24oz Can", sub: true },
+          { id: "d3_s1_7", brand: "High Noon", name: "High Noon Vodka Seltzer Pineapple", size: "24oz Can", sub: true },
+          { id: "d3_s1_8", brand: "High Noon", name: "High Noon Vodka Iced Tea Original", size: "24oz Can", sub: true }
         ]},
         { name: "Shelf 2 (Malibu, Sun Cruiser & Long Drink)", items: [
-          { id: "d3_s2_1", brand: "Malibu", name: "Malibu Mango Rum Punch", size: "12oz Can", sub: true },
-          { id: "d3_s2_2", brand: "Malibu", name: "Malibu Dole Pineapple", size: "12oz Can", sub: true },
-          { id: "d3_s2_3", brand: "Sun Cruiser", name: "Sun Cruiser Classic Iced Tea & Lemonade", size: "12oz Can", sub: true },
-          { id: "d3_s2_4", brand: "Sun Cruiser", name: "Sun Cruiser Peach", size: "12oz Can", sub: true },
-          { id: "d3_s2_5", brand: "Sun Cruiser", name: "Sun Cruiser Lemonade", size: "12oz Can", sub: true },
-          { id: "d3_s2_6", brand: "Sun Cruiser", name: "Sun Cruiser Pink Lemonade", size: "12oz Can", sub: true },
-          { id: "d3_s2_7", brand: "The Long Drink", name: "Long Drink Traditional Citrus (Blue)", size: "12oz Can", sub: true },
-          { id: "d3_s2_8", brand: "The Long Drink", name: "Long Drink Strong Citrus (Black)", size: "12oz Can", sub: true }
+          { id: "d3_s2_1", brand: "Malibu", name: "Malibu Pineapple Mango", size: "19.2oz Can", sub: true },
+          { id: "d3_s2_2", brand: "Malibu", name: "Malibu Pineapple", size: "19.2oz Can", sub: true },
+          { id: "d3_s2_3", brand: "Sun Cruiser", name: "Sun Cruiser Classic Lemonade", size: "24oz Can", sub: true },
+          { id: "d3_s2_4", brand: "Sun Cruiser", name: "Sun Cruiser Classic Lemonade", size: "24oz Can", sub: true },
+          { id: "d3_s2_5", brand: "Sun Cruiser", name: "Sun Cruiser Classic Lemonade", size: "24oz Can", sub: true },
+          { id: "d3_s2_6", brand: "Sun Cruiser", name: "Sun Cruiser Pink Lemonade", size: "24oz Can", sub: true },
+          { id: "d3_s2_7", brand: "The Long Drink", name: "Long Drink Traditional Citrus (Blue)", size: "19.2oz Can", sub: true },
+          { id: "d3_s2_8", brand: "The Long Drink", name: "Long Drink Strong Citrus (Black)", size: "19.2oz Can", sub: true }
         ]},
         { name: "Shelf 3 (White Claw & Surge)", items: [
           { id: "d3_s3_1", brand: "White Claw Hard Seltzer", name: "White Claw Watermelon", size: "19.2oz Can", sub: true },
           { id: "d3_s3_2", brand: "White Claw Hard Seltzer", name: "White Claw Mango", size: "19.2oz Can", sub: true },
           { id: "d3_s3_3", brand: "White Claw Hard Seltzer", name: "White Claw Ruby Grapefruit", size: "19.2oz Can", sub: true },
-          { id: "d3_s3_4", brand: "White Claw Surge", name: "White Claw Surge Blood Orange / Cranberry", size: "19.2oz Can", sub: true },
-          { id: "d3_s3_5", brand: "White Claw Surge", name: "White Claw Surge Blackberry", size: "19.2oz Can", sub: true },
-          { id: "d3_s3_6", brand: "White Claw Surge", name: "White Claw Surge Blue (Slot 6)", size: "19.2oz Can", sub: true },
-          { id: "d3_s3_7", brand: "White Claw Surge", name: "White Claw Surge Grape", size: "19.2oz Can", sub: true }
+          { id: "d3_s3_4", brand: "White Claw Hard Seltzer", name: "White Claw Black Cherry", size: "19.2oz Can", sub: true },
+          { id: "d3_s3_5", brand: "White Claw Surge", name: "White Claw Surge Blood Orange / Cranberry", size: "19.2oz Can", sub: true },
+          { id: "d3_s3_6", brand: "White Claw Surge", name: "White Claw Surge Blackberry", size: "19.2oz Can", sub: true },
+          { id: "d3_s3_7", brand: "White Claw Surge", name: "White Claw Surge Green Apple", size: "19.2oz Can", sub: true },
+          { id: "d3_s3_8", brand: "White Claw Surge", name: "White Claw Surge Grape", size: "19.2oz Can", sub: true }
         ]},
         { name: "Shelf 4 (Twisted Tea Extreme & Truly)", items: [
-          { id: "d3_s4_1", brand: "Twisted Tea Extreme", name: "Twisted Tea Extreme Lemon (Slot 1)", size: "24oz Can", sub: true },
-          { id: "d3_s4_2", brand: "Twisted Tea Extreme", name: "Twisted Tea Extreme Lemon (Slot 2)", size: "24oz Can", sub: true },
+          { id: "d3_s4_1", brand: "Twisted Tea Extreme", name: "Twisted Tea Extreme Long Island Iced Tea", size: "24oz Can", sub: true },
+          { id: "d3_s4_2", brand: "Twisted Tea Extreme", name: "Twisted Tea Extreme Fruit Punch", size: "24oz Can", sub: true },
           { id: "d3_s4_3", brand: "Truly Hard Seltzer", name: "Truly Wild Berry", size: "24oz Can", sub: true },
           { id: "d3_s4_4", brand: "Truly Hard Seltzer", name: "Truly Pineapple", size: "24oz Can", sub: true },
           { id: "d3_s4_5", brand: "Truly Hard Seltzer", name: "Truly Unruly / Tropical Twist", size: "24oz Can", sub: true },
@@ -422,29 +426,29 @@
         { name: "Shelf 5 (Twisted Tea & Smirnoff Smash)", items: [
           { id: "d3_s5_1", brand: "Twisted Tea", name: "Twisted Tea Extreme Lemon", size: "24oz Can", sub: true },
           { id: "d3_s5_2", brand: "Twisted Tea", name: "Twisted Tea Extreme Blue Razz", size: "24oz Can", sub: true },
-          { id: "d3_s5_3", brand: "Twisted Tea", name: "Twisted Tea Original (Red Top)", size: "24oz Can", sub: true },
-          { id: "d3_s5_4", brand: "Twisted Tea", name: "Twisted Tea Black Cherry / Raspberry", size: "24oz Can", sub: true },
+          { id: "d3_s5_3", brand: "Twisted Tea", name: "Twisted Tea Raspberry", size: "24oz Can", sub: true },
+          { id: "d3_s5_4", brand: "Twisted Tea", name: "Twisted Tea Black Cherry", size: "24oz Can", sub: true },
           { id: "d3_s5_5", brand: "Twisted Tea", name: "Twisted Tea Half & Half (Blue Top)", size: "24oz Can", sub: true },
-          { id: "d3_s5_6", brand: "Twisted Tea", name: "Twisted Tea Peach (Slot 6)", size: "24oz Can", sub: true },
-          { id: "d3_s5_7", brand: "Twisted Tea", name: "Twisted Tea Peach / Pineapple (Slot 7)", size: "24oz Can", sub: true },
+          { id: "d3_s5_6", brand: "Twisted Tea", name: "Twisted Tea Pineapple (Slot 6)", size: "24oz Can", sub: true },
+          { id: "d3_s5_7", brand: "Twisted Tea", name: "Twisted Tea Pineapple (Slot 7)", size: "24oz Can", sub: true },
           { id: "d3_s5_8", brand: "", name: "Smirnoff Ice Smash Strawberry Lemon", size: "23.5oz Can", sub: false }
         ]},
         { name: "Shelf 6 (Angry Orchard & Smirnoff Smash)", items: [
           { id: "d3_s6_1", brand: "", name: "Symphonic Chronic IPA", size: "24oz Can", sub: false },
-          { id: "d3_s6_2", brand: "Angry Orchard", name: "Angry Orchard Crisp Apple (Green)", size: "24oz Can", sub: true },
+          { id: "d3_s6_2", brand: "", name: "El Jimador Spiked Bebidas", size: "24oz Can", sub: false },
           { id: "d3_s6_3", brand: "Angry Orchard", name: "Angry Orchard Crisp Apple (Blue)", size: "24oz Can", sub: true },
-          { id: "d3_s6_4", brand: "Angry Orchard", name: "Angry Orchard Imperial / Unfiltered", size: "24oz Can", sub: true },
+          { id: "d3_s6_4", brand: "Angry Orchard", name: "Angry Orchard Scream Crisp Imperial", size: "24oz Can", sub: true },
           { id: "d3_s6_5", brand: "Smirnoff Ice Smash", name: "Smirnoff Smash Pink Lemonade", size: "23.5oz Can", sub: true },
           { id: "d3_s6_6", brand: "Smirnoff Ice Smash", name: "Smirnoff Smash Red, White & Berry", size: "23.5oz Can", sub: true },
           { id: "d3_s6_7", brand: "Smirnoff Ice Smash", name: "Smirnoff Smash Peach Mango", size: "23.5oz Can", sub: true },
           { id: "d3_s6_8", brand: "Smirnoff Ice Smash", name: "Smirnoff Smash Screwdriver (Orange)", size: "23.5oz Can", sub: true }
         ]},
         { name: "Shelf 7 (Bottom — Glass Bottles & Hard Mtn Dew)", items: [
-          { id: "d3_s7_1", brand: "Smirnoff Ice (Bottles)", name: "Smirnoff Ice Berry / Blue", size: "24oz Bottle", sub: true },
-          { id: "d3_s7_2", brand: "Smirnoff Ice (Bottles)", name: "Smirnoff Ice Green Apple", size: "24oz Bottle", sub: true },
-          { id: "d3_s7_3", brand: "Smirnoff Ice (Bottles)", name: "Smirnoff Ice Screwdriver (Yellow)", size: "24oz Bottle", sub: true },
-          { id: "d3_s7_4", brand: "Smirnoff Ice (Bottles)", name: "Smirnoff Ice Original (Clear)", size: "24oz Bottle", sub: true },
-          { id: "d3_s7_5", brand: "Smirnoff Ice (Bottles)", name: "Smirnoff Ice Red, White & Berry", size: "24oz Bottle", sub: true },
+          { id: "d3_s7_1", brand: "Smirnoff Ice (Bottles)", name: "Smirnoff Ice Berry / Blue", size: "22oz Bottle", sub: true },
+          { id: "d3_s7_2", brand: "Smirnoff Ice (Bottles)", name: "Smirnoff Ice Green Apple", size: "22oz Bottle", sub: true },
+          { id: "d3_s7_3", brand: "Smirnoff Ice (Bottles)", name: "Smirnoff Ice Screwdriver (Yellow)", size: "22oz Bottle", sub: true },
+          { id: "d3_s7_4", brand: "Smirnoff Ice (Bottles)", name: "Smirnoff Ice Original (Clear)", size: "22oz Bottle", sub: true },
+          { id: "d3_s7_5", brand: "Smirnoff Ice (Bottles)", name: "Smirnoff Ice Pink", size: "22oz Bottle", sub: true },
           { id: "d3_s7_6", brand: "Hard Mtn Dew", name: "Hard Mtn Dew Baja Blast", size: "24oz Can", sub: true },
           { id: "d3_s7_7", brand: "Hard Mtn Dew", name: "Hard Mtn Dew LiveWire (Orange)", size: "24oz Can", sub: true }
         ]}
@@ -484,14 +488,14 @@
           { id: "d4_s4_1", brand: "", name: "Blue Moon Belgian White", size: "24oz Can", sub: false },
           { id: "d4_s4_2", brand: "Firestone Walker 805", name: "805 Original (Black Can)", size: "24oz Can", sub: true },
           { id: "d4_s4_3", brand: "Firestone Walker 805", name: "805 Cerveza (White Can)", size: "24oz Can", sub: true },
-          { id: "d4_s4_4", brand: "Firestone Walker 805", name: "805 Michelada (Slot 4)", size: "24oz Can", sub: true },
-          { id: "d4_s4_5", brand: "Firestone Walker 805", name: "805 Michelada (Slot 5)", size: "24oz Can", sub: true },
+          { id: "d4_s4_4", brand: "Firestone Walker 805", name: "805 Chelado", size: "24oz Can", sub: true },
+          { id: "d4_s4_5", brand: "Firestone Walker 805", name: "805 Chelado Mango", size: "24oz Can", sub: true },
           { id: "d4_s4_6", brand: "", name: "Alaskan Juneau Light", size: "24oz Can", sub: false },
           { id: "d4_s4_7", brand: "", name: "Golden Road Mango Cart", size: "24oz Can", sub: false }
         ]},
         { name: "Shelf 5 (Domestic Value Tallboys)", items: [
-          { id: "d4_s5_1", brand: "", name: "Natural Ice (Slot 1)", size: "25oz Can", sub: false },
-          { id: "d4_s5_2", brand: "", name: "Natural Ice / Big Daddy (Slot 2)", size: "25oz Can", sub: false },
+          { id: "d4_s5_1", brand: "", name: "Bud Ice", size: "25oz Can", sub: false },
+          { id: "d4_s5_2", brand: "", name: "Natty Daddy", size: "25oz Can", sub: false },
           { id: "d4_s5_3", brand: "", name: "Hurricane High Gravity", size: "25oz Can", sub: false },
           { id: "d4_s5_4", brand: "", name: "Natural Light", size: "25oz Can", sub: false },
           { id: "d4_s5_5", brand: "", name: "Miller High Life", size: "24oz Can", sub: false },
@@ -500,8 +504,8 @@
           { id: "d4_s5_8", brand: "", name: "Bud Light", size: "25oz Can", sub: false }
         ]},
         { name: "Shelf 6 (Premium & Value Tallboys)", items: [
-          { id: "d4_s6_1", brand: "Michelob Ultra Super Lyte", name: "Michelob Ultra Super Lyte (Blue)", size: "25oz Can", sub: true },
-          { id: "d4_s6_2", brand: "Michelob Ultra Super Lyte", name: "Michelob Ultra Super Lyte (Lime)", size: "25oz Can", sub: true },
+          { id: "d4_s6_1", brand: "Super Lyte", name: "Super Lyte Blue Chill", size: "25oz Can", sub: true },
+          { id: "d4_s6_2", brand: "Super Lyte", name: "Super Lyte Lemon Lime", size: "25oz Can", sub: true },
           { id: "d4_s6_3", brand: "", name: "Heineken", size: "24oz Can", sub: false },
           { id: "d4_s6_4", brand: "", name: "Stella Artois", size: "24oz Can", sub: false },
           { id: "d4_s6_5", brand: "", name: "Michelob Ultra", size: "25oz Can", sub: false },
@@ -520,16 +524,15 @@
       ]},
       { id: "d5", title: "Door 5 (Tallboys, Cheladas & Import Singles)", shelves: [
         { name: "Shelf 1 (Top — Domestic Tallboys & Aluminum Pints)", items: [
-          { id: "d5_s1_1", brand: "", name: "Natural Light (Red Top)", size: "25oz Can", sub: false },
-          { id: "d5_s1_2", brand: "", name: "Natural Light", size: "25oz Can", sub: false },
-          { id: "d5_s1_3", brand: "", name: "Bud Ice (Black Can)", size: "25oz Can", sub: false },
-          { id: "d5_s1_4", brand: "", name: "Bud Ice (Blue Can)", size: "25oz Can", sub: false },
-          { id: "d5_s1_5", brand: "", name: "Miller High Life", size: "24oz Can", sub: false },
-          { id: "d5_s1_6", brand: "", name: "Budweiser", size: "25oz Can", sub: false },
-          { id: "d5_s1_7", brand: "", name: "Bud Light", size: "25oz Can", sub: false },
-          { id: "d5_s1_8", brand: "", name: "Miller Lite (Aluminum Bottle)", size: "16oz Bottle", sub: false },
-          { id: "d5_s1_9", brand: "", name: "Coors Light (Aluminum Bottle)", size: "16oz Bottle", sub: false },
-          { id: "d5_s1_10", brand: "", name: "Bud Light (Aluminum Bottle)", size: "16oz Bottle", sub: false }
+          { id: "d5_s1_1", brand: "", name: "Natural Light", size: "25oz Can", sub: false },
+          { id: "d5_s1_2", brand: "", name: "Natural Ice", size: "25oz Can", sub: false },
+          { id: "d5_s1_3", brand: "", name: "Bud Ice", size: "25oz Can", sub: false },
+          { id: "d5_s1_4", brand: "", name: "Miller High Life", size: "24oz Can", sub: false },
+          { id: "d5_s1_5", brand: "", name: "Budweiser", size: "25oz Can", sub: false },
+          { id: "d5_s1_6", brand: "", name: "Bud Light", size: "25oz Can", sub: false },
+          { id: "d5_s1_7", brand: "", name: "Miller Lite (Aluminum Bottle)", size: "16oz Bottle", sub: false },
+          { id: "d5_s1_8", brand: "", name: "Coors Light (Aluminum Bottle)", size: "16oz Bottle", sub: false },
+          { id: "d5_s1_9", brand: "", name: "Bud Light (Aluminum Bottle)", size: "16oz Bottle", sub: false }
         ]},
         { name: "Shelf 2 (Mexican Import Tallboys)", items: [
           { id: "d5_s2_1", brand: "", name: "Modelo Especial (Slot 1)", size: "24oz Can", sub: false },
@@ -562,46 +565,46 @@
           { id: "d5_s4_8", brand: "Modelo Chelada Suprema", name: "Modelo Chelada Suprema Tropical", size: "24oz Can", sub: true }
         ]},
         { name: "Shelf 5 (Bud & Dos Equis Cheladas)", items: [
-          { id: "d5_s5_1", brand: "Bud Chelada", name: "Bud Light Chelada Limon / Verde", size: "25oz Can", sub: true },
-          { id: "d5_s5_2", brand: "Bud Chelada", name: "Budweiser Chelada (Red)", size: "25oz Can", sub: true },
-          { id: "d5_s5_3", brand: "Bud Chelada", name: "Bud Light Chelada Original", size: "25oz Can", sub: true },
-          { id: "d5_s5_4", brand: "Bud Chelada", name: "Budweiser Chelada Picante (Blue Top)", size: "25oz Can", sub: true },
-          { id: "d5_s5_5", brand: "Dos Equis Chelada", name: "Dos Equis XX Chelada Ambar / Original", size: "24oz Can", sub: true },
-          { id: "d5_s5_6", brand: "Dos Equis Chelada", name: "Dos Equis XX Chelada Especial (Green)", size: "24oz Can", sub: true },
+          { id: "d5_s5_1", brand: "", name: "Bud Light Lime", size: "25oz Can", sub: false },
+          { id: "d5_s5_2", brand: "", name: "Budweiser", size: "25oz Can", sub: false },
+          { id: "d5_s5_3", brand: "Bud Chelada", name: "Budweiser Chelada Clamato", size: "25oz Can", sub: true },
+          { id: "d5_s5_4", brand: "Bud Chelada", name: "Budweiser Chelada Clamato Picante", size: "25oz Can", sub: true },
+          { id: "d5_s5_5", brand: "Dos Equis Chelada", name: "Dos Equis Chelada Peach Picante", size: "24oz Can", sub: true },
+          { id: "d5_s5_6", brand: "Dos Equis", name: "Dos Equis Lager Especial", size: "24oz Can", sub: true },
           { id: "d5_s5_7", brand: "Dos Equis Chelada", name: "Dos Equis XX Michelada (Red)", size: "24oz Can", sub: true },
           { id: "d5_s5_8", brand: "Dos Equis Chelada", name: "Dos Equis XX Chelada Limón y Sal", size: "24oz Can", sub: true }
         ]},
         { name: "Shelf 6 (Single Import Bottles — Row 1)", items: [
-          { id: "d5_s6_1", brand: "", name: "Modelo Especial (Slot 1)", size: "Single Bottle", sub: false },
-          { id: "d5_s6_2", brand: "", name: "Modelo Especial (Slot 2)", size: "Single Bottle", sub: false },
-          { id: "d5_s6_3", brand: "", name: "Corona Familiar (Slot 3)", size: "Single Bottle", sub: false },
-          { id: "d5_s6_4", brand: "", name: "Corona Familiar (Slot 4)", size: "Single Bottle", sub: false },
-          { id: "d5_s6_5", brand: "", name: "Victoria", size: "Single Bottle", sub: false },
-          { id: "d5_s6_6", brand: "", name: "Pacifico Clara", size: "Single Bottle", sub: false }
+          { id: "d5_s6_1", brand: "", name: "Modelo Especial (Slot 1)", size: "32oz Bottle", sub: false },
+          { id: "d5_s6_2", brand: "", name: "Modelo Especial (Slot 2)", size: "32oz Bottle", sub: false },
+          { id: "d5_s6_3", brand: "", name: "Corona Familiar (Slot 3)", size: "32oz Bottle", sub: false },
+          { id: "d5_s6_4", brand: "", name: "Corona Familiar (Slot 4)", size: "32oz Bottle", sub: false },
+          { id: "d5_s6_5", brand: "", name: "Victoria", size: "32oz Bottle", sub: false },
+          { id: "d5_s6_6", brand: "", name: "Pacifico Clara", size: "32oz Bottle", sub: false }
         ]},
         { name: "Shelf 7 (Bottom — Single Bottles Row 2)", items: [
-          { id: "d5_s7_1", brand: "", name: "Modelo Especial", size: "Single Bottle", sub: false },
-          { id: "d5_s7_2", brand: "", name: "Corona Extra", size: "Single Bottle", sub: false },
-          { id: "d5_s7_3", brand: "", name: "Sol", size: "Single Bottle", sub: false },
-          { id: "d5_s7_4", brand: "", name: "Tecate Original", size: "Single Bottle", sub: false },
-          { id: "d5_s7_5", brand: "", name: "Carta Blanca", size: "Single Bottle", sub: false },
-          { id: "d5_s7_6", brand: "", name: "Miller High Life", size: "Single Bottle", sub: false }
+          { id: "d5_s7_1", brand: "", name: "Modelo Especial", size: "24oz Bottle", sub: false },
+          { id: "d5_s7_2", brand: "", name: "Corona Extra", size: "24oz Bottle", sub: false },
+          { id: "d5_s7_3", brand: "", name: "Sol", size: "32oz Bottle", sub: false },
+          { id: "d5_s7_4", brand: "", name: "Tecate Original", size: "32oz Bottle", sub: false },
+          { id: "d5_s7_5", brand: "", name: "Carta Blanca", size: "32oz Bottle", sub: false },
+          { id: "d5_s7_6", brand: "", name: "Miller High Life", size: "32oz Bottle", sub: false }
         ]}
       ]},
       { id: "d6", title: "Door 6 (Multi-Packs: Imports & Domestics)", shelves: [
-        { name: "Shelf 1 (Top — 12-Pack Cans)", items: [
-          { id: "d6_s1_1", brand: "", name: "Pacifico Clara", size: "12-pack Cans", sub: false },
-          { id: "d6_s1_2", brand: "", name: "Corona Extra", size: "12-pack Cans", sub: false },
-          { id: "d6_s1_3", brand: "", name: "Tecate Original", size: "12-pack Cans", sub: false },
-          { id: "d6_s1_4", brand: "", name: "Tecate Light", size: "12-pack Cans", sub: false }
+        { name: "Shelf 1 (Top — 3-Pack 24oz Cans)", items: [
+          { id: "d6_s1_1", brand: "", name: "Pacifico Clara", size: "3-pack 24oz Cans", sub: false },
+          { id: "d6_s1_2", brand: "", name: "Corona Extra", size: "3-pack 24oz Cans", sub: false },
+          { id: "d6_s1_3", brand: "", name: "Tecate Original", size: "3-pack 24oz Cans", sub: false },
+          { id: "d6_s1_4", brand: "", name: "Tecate Light", size: "3-pack 24oz Cans", sub: false }
         ]},
-        { name: "Shelf 2 (3-Packs, 12-Packs & Aluminum Pints)", items: [
+        { name: "Shelf 2 (3-Pack Tallboy Cans)", items: [
           { id: "d6_s2_1", brand: "Modelo Chelada", name: "Modelo Chelada Especial", size: "3-pack 24oz Cans", sub: true },
           { id: "d6_s2_2", brand: "Modelo Chelada", name: "Modelo Chelada Limón y Sal", size: "3-pack 24oz Cans", sub: true },
-          { id: "d6_s2_3", brand: "", name: "Modelo Especial", size: "12-pack Cans", sub: false },
-          { id: "d6_s2_4", brand: "", name: "Coors Light", size: "12-pack Cans", sub: false },
-          { id: "d6_s2_5", brand: "", name: "Coors Light Aluminum Pints", size: "12-pack 16oz Cans", sub: false },
-          { id: "d6_s2_6", brand: "", name: "Miller Lite Aluminum Pints", size: "12-pack 16oz Cans", sub: false }
+          { id: "d6_s2_3", brand: "", name: "Modelo Especial", size: "3-pack 24oz Cans", sub: false },
+          { id: "d6_s2_4", brand: "", name: "Busch Light", size: "3-pack 25oz Cans", sub: false },
+          { id: "d6_s2_5", brand: "", name: "Coors Light", size: "3-pack 24oz Cans", sub: false },
+          { id: "d6_s2_6", brand: "", name: "Miller Lite", size: "3-pack 24oz Cans", sub: false }
         ]},
         { name: "Shelf 3 (3-Pack 25oz Cans)", items: [
           { id: "d6_s3_1", brand: "", name: "Budweiser", size: "3-pack 25oz Cans", sub: false },
@@ -615,12 +618,12 @@
           { id: "d6_s4_4", brand: "", name: "Pilsner Urquell", size: "6-pack Bottles", sub: false },
           { id: "d6_s4_5", brand: "", name: "O'Doul's Non-Alcoholic", size: "6-pack Bottles", sub: false }
         ]},
-        { name: "Shelf 5 (Heineken & Modelo Oro)", items: [
-          { id: "d6_s5_1", brand: "Heineken", name: "Heineken Original", size: "6-pack Cans", sub: true },
-          { id: "d6_s5_2", brand: "Heineken", name: "Heineken Original", size: "6-pack Bottles", sub: true },
+        { name: "Shelf 5 (Heineken, Stella Artois & Modelo Oro)", items: [
+          { id: "d6_s5_1", brand: "", name: "Heineken", size: "4-pack 16oz Cans", sub: false },
+          { id: "d6_s5_2", brand: "", name: "Stella Artois", size: "6-pack Bottles", sub: false },
           { id: "d6_s5_3", brand: "Heineken", name: "Heineken Silver", size: "6-pack Bottles", sub: true },
-          { id: "d6_s5_4", brand: "Heineken", name: "Heineken Original (Right)", size: "6-pack Bottles", sub: true },
-          { id: "d6_s5_5", brand: "", name: "Modelo Oro", size: "12-pack Cans", sub: false }
+          { id: "d6_s5_4", brand: "Heineken", name: "Heineken", size: "6-pack Bottles", sub: true },
+          { id: "d6_s5_5", brand: "", name: "Modelo Oro", size: "12-pack 12oz Cans", sub: false }
         ]},
         { name: "Shelf 6 (Bottom — 12-Pack Bottles)", items: [
           { id: "d6_s6_1", brand: "", name: "Stella Artois", size: "12-pack Bottles", sub: false },
@@ -630,32 +633,32 @@
       ]},
       { id: "d7", title: "Door 7 (Modelo Headquarters)", shelves: [
         { name: "Shelf 1 (Top — 4 & 6-Packs)", items: [
-          { id: "d7_s1_1", brand: "Modelo", name: "Modelo Especial", size: "4-pack 16oz Cans", sub: true },
-          { id: "d7_s1_2", brand: "Modelo", name: "Modelo Especial", size: "6-pack Bottles", sub: true },
-          { id: "d7_s1_3", brand: "Modelo", name: "Modelo Negra", size: "6-pack Bottles", sub: true }
+          { id: "d7_s1_1", brand: "Modelo", name: "Modelo Especial", size: "6-pack 12oz Cans", sub: true },
+          { id: "d7_s1_2", brand: "Modelo", name: "Modelo Especial", size: "4-pack 16oz Cans", sub: true },
+          { id: "d7_s1_3", brand: "Modelo", name: "Modelo Especial", size: "6-pack Bottles", sub: true },
+          { id: "d7_s1_4", brand: "Modelo", name: "Modelo Negra", size: "6-pack Bottles", sub: true }
         ]},
         { name: "Shelf 2 (12-Pack Cans)", items: [
-          { id: "d7_s2_1", brand: "Modelo (12-Pack Cans)", name: "Modelo Especial", size: "12-pack Cans", sub: true },
-          { id: "d7_s2_2", brand: "Modelo (12-Pack Cans)", name: "Modelo Chelada Variety / Tamarindo", size: "12-pack Cans", sub: true },
-          { id: "d7_s2_3", brand: "Modelo (12-Pack Cans)", name: "Modelo Chelada Limón y Sal", size: "12-pack Cans", sub: true },
-          { id: "d7_s2_4", brand: "Modelo (12-Pack Cans)", name: "Modelo Oro", size: "12-pack Cans", sub: true }
+          { id: "d7_s2_1", brand: "Modelo (12-Pack Cans)", name: "Modelo Especial (Slot 1)", size: "12-pack Cans", sub: true },
+          { id: "d7_s2_2", brand: "Modelo (12-Pack Cans)", name: "Modelo Especial (Slot 2)", size: "12-pack Cans", sub: true },
+          { id: "d7_s2_3", brand: "Modelo (12-Pack Cans)", name: "Modelo Chelada Especial", size: "12-pack Cans", sub: true },
+          { id: "d7_s2_4", brand: "Modelo (12-Pack Cans)", name: "Modelo Chelada Limón y Sal", size: "12-pack Cans", sub: true },
+          { id: "d7_s2_5", brand: "Modelo (12-Pack Cans)", name: "Modelo Chelada Variety Pack", size: "12-pack Cans", sub: true }
         ]},
-        { name: "Shelf 3 (12-Pack Bottles)", items: [
+        { name: "Shelf 3 (12-Packs — Double Stacked 2-High)", items: [
           { id: "d7_s3_1", brand: "", name: "Modelo Especial", size: "12-pack Bottles", sub: false },
-          { id: "d7_s3_2", brand: "", name: "Modelo Negra", size: "12-pack Bottles", sub: false }
+          { id: "d7_s3_2", brand: "", name: "Modelo Negra", size: "12-pack Bottles", sub: false },
+          { id: "d7_s3_3", brand: "", name: "Modelo Negra", size: "12-pack Cans", sub: false }
         ]},
-        { name: "Shelf 4 (12-Pack Bottles — Lower Row)", items: [
-          { id: "d7_s4_1", brand: "", name: "Modelo Especial (Lower Row)", size: "12-pack Bottles", sub: false },
-          { id: "d7_s4_2", brand: "", name: "Modelo Negra (Lower Row)", size: "12-pack Bottles", sub: false }
+        { name: "Shelf 4 (18 & 24-Packs — Double Stacked 2-High)", items: [
+          { id: "d7_s4_1", brand: "", name: "Modelo Especial (Slot 1)", size: "18-pack 12oz Cans", sub: false },
+          { id: "d7_s4_2", brand: "", name: "Modelo Especial (Slot 2)", size: "18-pack 12oz Cans", sub: false },
+          { id: "d7_s4_3", brand: "", name: "Modelo Especial", size: "24-pack 12oz Cans", sub: false },
+          { id: "d7_s4_4", brand: "", name: "Modelito Especial (Mini Bottles)", size: "24-pack 7oz Bottles", sub: false }
         ]},
-        { name: "Shelf 5 (18 & 24-Pack Bottles)", items: [
+        { name: "Shelf 5 (Bottom — 18 & 24-Pack Bottles, Double Stacked 2-High)", items: [
           { id: "d7_s5_1", brand: "", name: "Modelo Especial", size: "18-pack Bottles", sub: false },
-          { id: "d7_s5_2", brand: "", name: "Modelo Especial", size: "24-pack Bottles", sub: false },
-          { id: "d7_s5_3", brand: "", name: "Modelito Especial (Mini Bottles)", size: "24-pack 7oz Bottles", sub: false }
-        ]},
-        { name: "Shelf 6 (Bottom — Cases)", items: [
-          { id: "d7_s6_1", brand: "", name: "Modelo Especial", size: "18-pack Cans", sub: false },
-          { id: "d7_s6_2", brand: "", name: "Modelo Especial", size: "24-pack Cans", sub: false }
+          { id: "d7_s5_2", brand: "", name: "Modelo Especial", size: "24-pack 12oz Bottles", sub: false }
         ]}
       ]},
       { id: "d8", title: "Door 8 (Corona Headquarters)", shelves: [
@@ -885,6 +888,15 @@
     var KEY_CUSTOM = "cooler_custom_items_v1";
     var KEY_EDITS = "cooler_item_edits_v1";
     var KEY_DELETED = "cooler_deleted_items_v1";
+    var KEY_ORDER = "cooler_shelf_order_v1";
+
+    // Default MAX Capacities Baked From User Backup
+    var DEFAULT_MAX_CAPS = {
+      "d2_s1_1": "10", "d2_s1_2": "10", "d2_s1_3": "10", "d2_s1_4": "10",
+      "d2_s1_5": "10", "d2_s1_6": "10", "d2_s1_7": "10", "d2_s1_8": "10",
+      "d3_s1_1": "7", "d3_s1_2": "7", "d3_s1_3": "7", "d3_s1_4": "7",
+      "d3_s1_5": "7", "d3_s1_6": "7", "d3_s1_7": "7", "d3_s1_8": "7", "d3_s1_9": "7"
+    };
 
     // State
     var counts = {};       // id -> { have: "", need: 0, oos: false }
@@ -892,7 +904,8 @@
     var customItems = {};  // "d2_0" -> [ { id, brand, name, size, sub, custom: true } ]
     var itemEdits = {};    // id -> { brand, name, size }
     var deletedItems = {}; // id -> true
-    var itemLookup = {};   // id -> { doorId, doorTitle, shelfName, name, size }
+    var shelfOrders = {};  // "d2_0" -> [ "id1", "id2", ... ]
+    var itemLookup = {};   // id -> { doorId, doorTitle, shelfName, name, size, pos }
     var doorIds = [];
 
     var currentMode = "all"; // "all" | "pick" | "oos"
@@ -959,10 +972,19 @@
         var c = localStorage.getItem(KEY_COUNTS);
         if (c) counts = JSON.parse(c) || {};
       } catch (e) { counts = {}; }
+      maxCaps = {};
+      for (var dk in DEFAULT_MAX_CAPS) {
+        if (DEFAULT_MAX_CAPS.hasOwnProperty(dk)) maxCaps[dk] = DEFAULT_MAX_CAPS[dk];
+      }
       try {
         var m = localStorage.getItem(KEY_MAX);
-        if (m) maxCaps = JSON.parse(m) || {};
-      } catch (e) { maxCaps = {}; }
+        if (m) {
+          var savedM = JSON.parse(m) || {};
+          for (var sk in savedM) {
+            if (savedM.hasOwnProperty(sk)) maxCaps[sk] = savedM[sk];
+          }
+        }
+      } catch (e) {}
       try {
         var cu = localStorage.getItem(KEY_CUSTOM);
         if (cu) customItems = JSON.parse(cu) || {};
@@ -975,6 +997,10 @@
         var del = localStorage.getItem(KEY_DELETED);
         if (del) deletedItems = JSON.parse(del) || {};
       } catch (e) { deletedItems = {}; }
+      try {
+        var ord = localStorage.getItem(KEY_ORDER);
+        if (ord) shelfOrders = JSON.parse(ord) || {};
+      } catch (e) { shelfOrders = {}; }
     }
 
     function scheduleSaveCounts() {
@@ -1001,6 +1027,10 @@
 
     function saveDeletedItemsNow() {
       try { localStorage.setItem(KEY_DELETED, JSON.stringify(deletedItems)); } catch (e) {}
+    }
+
+    function saveShelfOrdersNow() {
+      try { localStorage.setItem(KEY_ORDER, JSON.stringify(shelfOrders)); } catch (e) {}
     }
 
     function showToast(msg) {
@@ -1076,11 +1106,58 @@
               items.push(customItems[key][c]);
             }
           }
+          if (shelfOrders[key] && shelfOrders[key].length) {
+            var orderArr = shelfOrders[key];
+            var byId = {};
+            for (var m = 0; m < items.length; m++) {
+              byId[items[m].id] = items[m];
+            }
+            var ordered = [];
+            var seen = {};
+            for (var o = 0; o < orderArr.length; o++) {
+              var oid = orderArr[o];
+              if (byId[oid] && !seen[oid]) {
+                ordered.push(byId[oid]);
+                seen[oid] = true;
+              }
+            }
+            for (var r = 0; r < items.length; r++) {
+              if (!seen[items[r].id]) ordered.push(items[r]);
+            }
+            items = ordered;
+          }
           shelves.push({ name: bs.name, items: items });
         }
         out.push({ id: bd.id, title: bd.title, shelves: shelves });
       }
       return out;
+    }
+
+    function setShelfItemPosition(shelfKey, itemId, targetPos1Based) {
+      var parts = shelfKey.split("_");
+      var dId = parts[0];
+      var sIdx = parseInt(parts[1], 10);
+      var doors = getMergedDoors();
+      var currentIds = [];
+      for (var d = 0; d < doors.length; d++) {
+        if (doors[d].id === dId && doors[d].shelves[sIdx]) {
+          var sItems = doors[d].shelves[sIdx].items;
+          for (var i = 0; i < sItems.length; i++) {
+            currentIds.push(sItems[i].id);
+          }
+          break;
+        }
+      }
+      var filtered = [];
+      for (var j = 0; j < currentIds.length; j++) {
+        if (currentIds[j] !== itemId) filtered.push(currentIds[j]);
+      }
+      var idx = targetPos1Based - 1;
+      if (idx < 0) idx = 0;
+      if (idx > filtered.length) idx = filtered.length;
+      filtered.splice(idx, 0, itemId);
+      shelfOrders[shelfKey] = filtered;
+      saveShelfOrdersNow();
     }
 
     // Build Door Chips & All Inventory Rows Once
@@ -1119,12 +1196,14 @@
           var lastBrand = "";
           for (var i = 0; i < shelf.items.length; i++) {
             var it = shelf.items[i];
+            var posNum = i + 1;
             itemLookup[it.id] = {
               doorId: door.id,
               doorTitle: door.title,
               shelfName: shelf.name,
               name: it.name,
-              size: it.size
+              size: it.size,
+              pos: posNum
             };
 
             if (it.sub && it.brand && it.brand !== lastBrand) {
@@ -1140,11 +1219,11 @@
             if (e.oos) rowCls += " st-oos";
             else if (e.need > 0) rowCls += " st-need";
 
-            var sBlob = (it.name + " " + (it.brand || "") + " " + it.size + " " + shortLabel + " " + shelf.name).toLowerCase();
+            var sBlob = ("#" + posNum + " " + it.name + " " + (it.brand || "") + " " + it.size + " " + shortLabel + " " + shelf.name).toLowerCase();
 
             h.push('<div class="' + rowCls + '" id="row_' + it.id + '" data-id="' + it.id + '" data-search="' + esc(sBlob) + '">');
             h.push('<div class="item-info">');
-            h.push('<div class="item-name">' + (it.sub ? '<span class="sub-arrow">&#8627;</span>' : '') + esc(it.name) + '</div>');
+            h.push('<div class="item-name"><span class="pos-num">' + posNum + '.</span>' + (it.sub ? '<span class="sub-arrow">&#8627;</span>' : '') + esc(it.name) + '</div>');
             h.push('<div class="item-meta">');
             h.push('<span class="badge b-size">' + esc(it.size) + '</span>');
             h.push('<span class="badge b-loc">' + esc(shortLabel) + '</span>');
@@ -1689,10 +1768,14 @@
     }
 
     function openAddModal(doorIdx, shelfIdx) {
-      var door = BASE_DATA[doorIdx];
+      var doors = getMergedDoors();
+      var door = doors[doorIdx];
       var shelf = door.shelves[shelfIdx];
+      var nextPos = shelf.items.length + 1;
       activeAddTarget = { mode: "add", doorIdx: doorIdx, shelfIdx: shelfIdx, doorId: door.id, doorTitle: door.title, shelfName: shelf.name };
       document.getElementById("addModalTitle").textContent = "Add to " + door.title.split("(")[0] + " — " + shelf.name;
+      document.getElementById("addPosIn").value = String(nextPos);
+      document.getElementById("addPosIn").placeholder = "1 to " + nextPos;
       document.getElementById("addBrandIn").value = "";
       document.getElementById("addNameIn").value = "";
       document.getElementById("addSizeIn").value = "";
@@ -1707,9 +1790,11 @@
       var door = doors[doorIdx];
       var shelf = door.shelves[shelfIdx];
       var targetItem = null;
+      var curPos = 1;
       for (var i = 0; i < shelf.items.length; i++) {
         if (shelf.items[i].id === itemId) {
           targetItem = shelf.items[i];
+          curPos = i + 1;
           break;
         }
       }
@@ -1726,7 +1811,9 @@
         shelfName: shelf.name
       };
 
-      document.getElementById("addModalTitle").textContent = "Edit Item (" + door.title.split("(")[0].replace(/\s+$/, "") + ")";
+      document.getElementById("addModalTitle").textContent = "Edit Item (#" + curPos + " on " + door.title.split("(")[0].replace(/\s+$/, "") + ")";
+      document.getElementById("addPosIn").value = String(curPos);
+      document.getElementById("addPosIn").placeholder = "1 to " + shelf.items.length;
       document.getElementById("addBrandIn").value = targetItem.brand || "";
       document.getElementById("addNameIn").value = targetItem.name || "";
       document.getElementById("addSizeIn").value = targetItem.size || "";
@@ -1747,6 +1834,8 @@
 
     function saveNewCustomItem() {
       if (!activeAddTarget) return;
+      var posRaw = document.getElementById("addPosIn").value.replace(/[^0-9]/g, "");
+      var targetPos = posRaw ? parseInt(posRaw, 10) : 0;
       var brand = document.getElementById("addBrandIn").value.replace(/^\s+|\s+$/g, "");
       var name = document.getElementById("addNameIn").value.replace(/^\s+|\s+$/g, "");
       var size = document.getElementById("addSizeIn").value.replace(/^\s+|\s+$/g, "") || "Single";
@@ -1759,15 +1848,15 @@
 
       if (activeAddTarget.mode === "edit") {
         var editId = activeAddTarget.itemId;
+        var keyE = activeAddTarget.doorId + "_" + activeAddTarget.shelfIdx;
         if (activeAddTarget.isCustom) {
-          var keyC = activeAddTarget.doorId + "_" + activeAddTarget.shelfIdx;
-          if (customItems[keyC]) {
-            for (var c = 0; c < customItems[keyC].length; c++) {
-              if (customItems[keyC][c].id === editId) {
-                customItems[keyC][c].brand = brand;
-                customItems[keyC][c].name = name;
-                customItems[keyC][c].size = size;
-                customItems[keyC][c].sub = !!brand;
+          if (customItems[keyE]) {
+            for (var c = 0; c < customItems[keyE].length; c++) {
+              if (customItems[keyE][c].id === editId) {
+                customItems[keyE][c].brand = brand;
+                customItems[keyE][c].name = name;
+                customItems[keyE][c].size = size;
+                customItems[keyE][c].sub = !!brand;
                 break;
               }
             }
@@ -1776,6 +1865,10 @@
         } else {
           itemEdits[editId] = { brand: brand, name: name, size: size };
           saveItemEditsNow();
+        }
+
+        if (targetPos >= 1) {
+          setShelfItemPosition(keyE, editId, targetPos);
         }
 
         if (maxVal === "") delete maxCaps[editId];
@@ -1790,7 +1883,7 @@
 
         closeModals();
         buildAppDOM();
-        showToast("Updated " + name);
+        showToast("Updated " + name + (targetPos >= 1 ? (" at #" + targetPos) : ""));
         return;
       }
 
@@ -1807,6 +1900,10 @@
       });
       saveCustomItemsNow();
 
+      if (targetPos >= 1) {
+        setShelfItemPosition(key, newId, targetPos);
+      }
+
       if (maxVal !== "") {
         maxCaps[newId] = maxVal;
         scheduleSaveMax();
@@ -1814,7 +1911,7 @@
 
       closeModals();
       buildAppDOM();
-      showToast("Added " + name);
+      showToast("Added " + name + (targetPos >= 1 ? (" at #" + targetPos) : ""));
     }
 
     function deleteAnyItem(doorId, shelfIdx, itemId, isCustom) {
@@ -1832,8 +1929,8 @@
       clearTimeout(deleteConfirmMap[itemId]);
       delete deleteConfirmMap[itemId];
 
+      var key = doorId + "_" + shelfIdx;
       if (isCustom) {
-        var key = doorId + "_" + shelfIdx;
         if (customItems[key]) {
           var next = [];
           for (var i = 0; i < customItems[key].length; i++) {
@@ -1850,12 +1947,22 @@
         saveItemEditsNow();
       }
 
+      if (shelfOrders[key]) {
+        var nextOrd = [];
+        for (var o = 0; o < shelfOrders[key].length; o++) {
+          if (shelfOrders[key][o] !== itemId) nextOrd.push(shelfOrders[key][o]);
+        }
+        if (nextOrd.length) shelfOrders[key] = nextOrd;
+        else delete shelfOrders[key];
+        saveShelfOrdersNow();
+      }
+
       delete counts[itemId];
       delete maxCaps[itemId];
       scheduleSaveCounts();
       scheduleSaveMax();
       buildAppDOM();
-      showToast("Deleted item");
+      showToast("Deleted item — remaining slots renumbered");
     }
 
     // Backup & Copy Modal
@@ -1891,7 +1998,7 @@
 
       document.getElementById("summaryTxt").value = summary;
 
-      var backupObj = { v: 1, maxCaps: maxCaps, customItems: customItems, itemEdits: itemEdits, deletedItems: deletedItems };
+      var backupObj = { v: 1, maxCaps: maxCaps, customItems: customItems, itemEdits: itemEdits, deletedItems: deletedItems, shelfOrders: shelfOrders };
       document.getElementById("backupJsonTxt").value = JSON.stringify(backupObj);
       document.getElementById("backupModal").style.display = "block";
     }
@@ -1922,10 +2029,12 @@
           if (parsed.customItems) customItems = parsed.customItems;
           if (parsed.itemEdits) itemEdits = parsed.itemEdits;
           if (parsed.deletedItems) deletedItems = parsed.deletedItems;
+          if (parsed.shelfOrders) shelfOrders = parsed.shelfOrders;
           scheduleSaveMax();
           saveCustomItemsNow();
           saveItemEditsNow();
           saveDeletedItemsNow();
+          saveShelfOrdersNow();
           closeModals();
           buildAppDOM();
           showToast("Backup restored successfully!");
