@@ -85,7 +85,7 @@
     .add-item-btn { display: none; height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid #2563eb; background: #2563eb; color: #ffffff; font-size: 12px; font-weight: 800; text-transform: none; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
     body.edit-mode .add-item-btn { display: inline-block; }
 
-    .brand-hdr { background: #f8fafc; color: #0f172a; padding: 6px 12px 2px; font-size: 14px; font-weight: 800; border-top: 1px solid #e2e8f0; }
+    .brand-hdr { background: #f8fafc; color: #0f172a; padding: 6px 12px 2px; font-size: 14px; font-weight: 800; border-top: 1px solid #e2e8f0; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-flex-wrap: wrap; flex-wrap: wrap; gap: 6px; }
 
     /* Item Row */
     .item-row { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-justify-content: space-between; justify-content: space-between; -webkit-align-items: center; align-items: center; padding: 8px 12px; border-top: 1px solid #f1f5f9; background: #ffffff; }
@@ -101,6 +101,8 @@
     .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 4px; margin-right: 4px; }
     .b-size { background: #e2e8f0; color: #334155; }
     .b-loc { background: #dbeafe; color: #1e40af; }
+    .b-price { background: #dcfce7; color: #166534; border: 1px solid #86efac; cursor: pointer; }
+    .b-price.empty { background: #f8fafc; color: #64748b; border: 1px dashed #94a3b8; }
     .b-custom { background: #ede9fe; color: #5b21b6; }
     .b-oos { background: #dc2626; color: #ffffff; display: none; }
 
@@ -252,10 +254,26 @@
       <input type="text" id="addNameIn" class="txt-in" placeholder="e.g. BeatBox Cherry Limeade">
       <label class="field-lbl">Size / Pack *</label>
       <input type="text" id="addSizeIn" class="txt-in" placeholder="e.g. 500ml Carton or 12-pack Cans">
+      <label class="field-lbl">Retail Price (Optional)</label>
+      <input type="text" id="addPriceIn" class="txt-in" inputmode="decimal" placeholder="e.g. 4.99">
       <label class="field-lbl">Shelf MAX Capacity (Optional)</label>
       <input type="tel" id="addMaxIn" class="txt-in" placeholder="e.g. 9">
       <button type="button" id="saveItemModalBtn" class="modal-btn grn" onclick="saveNewCustomItem()">Save Item to Shelf</button>
       <button type="button" id="resetItemEditBtn" class="modal-btn warn" style="display:none;background:#dc2626;" onclick="resetEditedItem()">Reset Item to Original</button>
+    </div>
+  </div>
+
+  <!-- Quick Price Edit Modal -->
+  <div id="priceModal" class="modal-bg">
+    <div class="modal-card">
+      <div class="modal-hdr">
+        <h3 id="priceModalTitle">Set Item Price</h3>
+        <button type="button" class="close-btn" onclick="closeModals()">Close</button>
+      </div>
+      <div id="priceModalSub" style="font-size:13px;font-weight:700;color:#475569;margin-bottom:6px;"></div>
+      <label class="field-lbl">Price ($)</label>
+      <input type="text" id="quickPriceIn" class="txt-in" inputmode="decimal" placeholder="e.g. 4.99 (leave blank to clear)" onkeydown="if((event.keyCode||event.which)===13){event.preventDefault();saveQuickPrice();}">
+      <button type="button" class="modal-btn grn" onclick="saveQuickPrice()">Save Price</button>
     </div>
   </div>
 
@@ -359,8 +377,8 @@
         { name: "Shelf 5 (Malt Liquor & Chillitas)", items: [
           { id: "d2_s5_1", brand: "", name: "Olde English 800", size: "24oz Can", sub: false },
           { id: "d2_s5_2", brand: "", name: "Mickey's Malt Liquor", size: "24oz Can", sub: false },
-          { id: "d2_s5_3", brand: "Steel Reserve", name: "Steel Reserve High Gravity (Silver)", size: "24oz Can", sub: true },
-          { id: "d2_s5_4", brand: "Steel Reserve", name: "Steel Reserve Spiked Cherry Slushee", size: "24oz Can", sub: true },
+          { id: "d2_s5_3", brand: "", name: "Steel Reserve High Gravity (Silver)", size: "24oz Can", sub: false },
+          { id: "d2_s5_4", brand: "", name: "Steel Reserve Spiked Cherry Slushee", size: "24oz Can", sub: false },
           { id: "d2_s5_6", brand: "Chillitas", name: "Chillitas Sandia Loca", size: "24oz Can", sub: true },
           { id: "d2_s5_7", brand: "Chillitas", name: "Chillitas Pica Piña", size: "24oz Can", sub: true },
           { id: "d2_s5_8", brand: "Chillitas", name: "Chillitas Wild Paloma", size: "24oz Can", sub: true },
@@ -915,6 +933,7 @@
     var KEY_EDITS = "cooler_item_edits_v1";
     var KEY_DELETED = "cooler_deleted_items_v1";
     var KEY_ORDER = "cooler_shelf_order_v1";
+    var KEY_PRICES = "cooler_item_prices_v1";
 
     // Default MAX Capacities Baked From User Backup
     var DEFAULT_MAX_CAPS = {
@@ -923,10 +942,136 @@
       "d3_s1_1": "7", "d3_s1_2": "7", "d3_s1_3": "7", "d3_s1_4": "7",
       "d3_s1_5": "7", "d3_s1_6": "7", "d3_s1_7": "7", "d3_s1_8": "7", "d3_s1_9": "7"
     };
+    // Pre-populated Prices Visible in Uploaded Door 2 Photos (Subgroup-Normalized)
+    var DEFAULT_PRICES = {
+      "d2_s1_1": "4.99", "d2_s1_2": "4.99", "d2_s1_3": "4.99",
+      "d2_s1_4": "4.99", "d2_s1_5": "4.99", "d2_s1_6": "4.99",
+      "d2_s1_7": "4.99", "d2_s1_8": "4.99", "d2_s1_9": "4.99",
+      "d2_s2_1": "2.99", "d2_s2_2": "2.99", "d2_s2_3": "2.99", "d2_s2_4": "2.99",
+      "d2_s2_5": "2.49", "d2_s2_6": "2.49", "d2_s2_7": "2.49",
+      "d2_s2_8": "2.49", "d2_s2_9": "2.49",
+      "d2_s3_1": "3.99", "d2_s3_2": "3.99", "d2_s3_3": "3.99",
+      "d2_s3_4": "3.99", "d2_s3_5": "3.99", "d2_s3_6": "3.99",
+      "d2_s3_7": "3.99", "d2_s3_8": "3.99", "d2_s3_9": "3.99",
+      "d2_s4_1": "5.99", "d2_s4_2": "5.99", "d2_s4_3": "5.99",
+      "d2_s4_4": "5.99", "d2_s4_5": "5.99", "d2_s4_6": "5.99",
+      "d2_s4_7": "3.99", "d2_s4_8": "3.99",
+      "d2_s5_1": "2.49", "d2_s5_2": "2.49",
+      "d2_s5_3": "2.99", "d2_s5_4": "2.99",
+      "d2_s5_6": "3.99", "d2_s5_7": "3.99", "d2_s5_8": "3.99", "d2_s5_9": "3.99",
+      "d2_s6_1": "3.99", "d2_s6_2": "3.99", "d2_s6_3": "3.99",
+      "d2_s6_4": "3.99", "d2_s6_5": "3.99", "d2_s6_6": "3.99",
+      "d2_s6_7": "3.99", "d2_s6_8": "3.99",
+      "d2_s7_4": "3.99", "d2_s7_5": "3.99", "d2_s7_6": "3.99",
+      "d2_s7_7": "3.99", "d2_s7_8": "3.99", "d2_s7_9": "3.99",
+      // Door 3
+      "d3_s1_1": "3.49", "d3_s1_2": "5.99", "d3_s1_3": "5.99", "d3_s1_4": "5.99",
+      "d3_s1_5": "5.99", "d3_s1_6": "5.99", "d3_s1_7": "5.99", "d3_s1_8": "5.99",
+      "d3_s2_1": "5.99", "d3_s2_2": "5.99",
+      "d3_s2_3": "4.99", "d3_s2_4": "4.99", "d3_s2_5": "4.99", "d3_s2_6": "4.99",
+      "d3_s2_7": "5.99", "d3_s2_8": "5.99",
+      "d3_s3_1": "3.99", "d3_s3_2": "3.99", "d3_s3_3": "3.99", "d3_s3_4": "3.99",
+      "d3_s3_5": "3.99", "d3_s3_6": "3.99", "d3_s3_7": "3.99", "d3_s3_8": "3.99",
+      "d3_s4_1": "2.99", "d3_s4_2": "2.99",
+      "d3_s4_3": "3.99", "d3_s4_4": "3.99", "d3_s4_5": "3.99",
+      "d3_s4_6": "3.99", "d3_s4_7": "3.99", "d3_s4_8": "3.99",
+      "d3_s5_1": "3.99", "d3_s5_2": "3.99", "d3_s5_3": "3.99", "d3_s5_4": "3.99",
+      "d3_s5_5": "3.99", "d3_s5_6": "3.99", "d3_s5_7": "3.99", "d3_s5_8": "3.99",
+      "d3_s6_1": "3.99", "d3_s6_2": "3.99",
+      "d3_s6_3": "3.49", "d3_s6_4": "3.49",
+      "d3_s6_5": "3.99", "d3_s6_6": "3.99", "d3_s6_7": "3.99", "d3_s6_8": "3.99",
+      "d3_s7_1": "3.99", "d3_s7_2": "3.99", "d3_s7_3": "3.99", "d3_s7_4": "3.99", "d3_s7_5": "3.99",
+      "d3_s7_6": "3.99", "d3_s7_7": "3.99",
+      // Door 4
+      "d4_s1_1": "3.49", "d4_s1_2": "3.49", "d4_s1_3": "3.49",
+      "d4_s1_4": "3.99", "d4_s1_5": "3.99",
+      "d4_s1_6": "3.99", "d4_s1_7": "3.49", "d4_s1_8": "3.49",
+      "d4_s2_1": "3.49", "d4_s2_2": "3.49",
+      "d4_s2_3": "3.99", "d4_s2_4": "3.99", "d4_s2_5": "3.99",
+      "d4_s2_6": "3.99", "d4_s2_7": "3.99", "d4_s2_8": "3.99",
+      "d4_s3_1": "3.49", "d4_s3_2": "3.49", "d4_s3_3": "3.49", "d4_s3_4": "3.49", "d4_s3_5": "3.49",
+      "d4_s3_6": "3.99", "d4_s3_7": "3.99",
+      "d4_s4_1": "2.99",
+      "d4_s4_2": "3.49", "d4_s4_3": "3.49", "d4_s4_4": "3.49", "d4_s4_5": "3.49",
+      "d4_s5_1": "1.99", "d4_s5_2": "1.99", "d4_s5_3": "1.99", "d4_s5_4": "1.99",
+      "d4_s5_5": "2.49", "d4_s5_7": "2.99", "d4_s5_8": "2.99",
+      "d4_s6_1": "3.99", "d4_s6_2": "3.99",
+      "d4_s6_3": "3.99", "d4_s6_4": "3.99", "d4_s6_5": "2.79", "d4_s6_6": "1.99",
+      "d4_s6_7": "2.99", "d4_s6_8": "1.99",
+      "d4_s7_1": "2.49", "d4_s7_2": "2.49",
+      // Door 5
+      "d5_s1_1": "1.29", "d5_s1_2": "1.29", "d5_s1_3": "1.29",
+      "d5_s1_4": "1.49", "d5_s1_5": "1.49", "d5_s1_6": "1.49",
+      "d5_s1_7": "2.49", "d5_s1_8": "2.49", "d5_s1_9": "2.49",
+      "d5_s2_1": "3.49", "d5_s2_2": "3.49", "d5_s2_3": "3.49", "d5_s2_4": "2.79",
+      "d5_s2_5": "3.49", "d5_s2_6": "3.49", "d5_s2_7": "3.49", "d5_s2_8": "3.49",
+      "d5_s3_1": "3.99", "d5_s3_2": "3.99", "d5_s3_3": "3.99", "d5_s3_4": "3.99",
+      "d5_s3_5": "3.99", "d5_s3_6": "3.99", "d5_s3_7": "3.99", "d5_s3_8": "3.99",
+      "d5_s4_4": "2.89", "d5_s4_5": "3.99", "d5_s4_6": "3.69",
+      "d5_s4_7": "3.99", "d5_s4_8": "3.99",
+      "d5_s5_1": "2.99", "d5_s5_2": "2.99",
+      "d5_s5_3": "3.49", "d5_s5_4": "3.49",
+      "d5_s6_1": "3.99", "d5_s6_2": "3.99", "d5_s6_3": "3.99",
+      "d5_s6_4": "3.99", "d5_s6_5": "3.99", "d5_s6_6": "3.99",
+      "d5_s7_1": "3.49", "d5_s7_2": "3.49", "d5_s7_3": "3.99", "d5_s7_6": "2.79",
+      // Door 6
+      "d6_s1_1": "10.99", "d6_s1_2": "10.99", "d6_s1_3": "9.99", "d6_s1_4": "9.99",
+      "d6_s2_1": "11.99", "d6_s2_2": "11.99", "d6_s2_3": "10.99",
+      "d6_s2_4": "5.99", "d6_s2_5": "9.99", "d6_s2_6": "9.99",
+      "d6_s3_1": "8.99", "d6_s3_2": "8.99", "d6_s3_3": "9.99",
+      "d6_s4_1": "14.99", "d6_s4_2": "14.99",
+      "d6_s4_3": "10.99", "d6_s4_4": "10.99", "d6_s4_5": "8.99",
+      "d6_s5_1": "7.99", "d6_s5_3": "12.99", "d6_s5_4": "12.99", "d6_s5_5": "18.99",
+      // Door 7
+      "d7_s1_1": "10.99", "d7_s1_2": "9.99", "d7_s1_3": "10.99", "d7_s1_4": "10.99",
+      "d7_s2_1": "18.99", "d7_s2_2": "18.99", "d7_s2_3": "18.99", "d7_s2_4": "18.99", "d7_s2_5": "19.99",
+      "d7_s3_1": "18.99", "d7_s3_2": "18.99", "d7_s3_3": "18.99",
+      "d7_s4_1": "24.99", "d7_s4_2": "24.99", "d7_s4_3": "36.99", "d7_s4_4": "26.99",
+      // Door 8
+      "d8_s1_2": "8.99", "d8_s1_3": "10.99", "d8_s1_4": "10.99", "d8_s1_5": "10.99",
+      "d8_s2_1": "18.99", "d8_s2_2": "18.99", "d8_s2_3": "18.99",
+      "d8_s3_1": "18.99", "d8_s3_2": "18.99", "d8_s3_3": "18.99",
+      "d8_s4_1": "36.99", "d8_s4_2": "18.99",
+      "d8_s5_1": "18.99", "d8_s5_2": "18.99", "d8_s5_3": "10.99",
+      // Door 9
+      "d9_s1_1": "10.99", "d9_s1_2": "10.99", "d9_s1_3": "10.99", "d9_s1_4": "10.99",
+      "d9_s2_0": "12.99", "d9_s2_1": "12.99", "d9_s2_2": "19.99", "d9_s2_3": "19.99",
+      "d9_s3_2": "21.99", "d9_s3_3": "21.99", "d9_s3_4": "5.99",
+      "d9_s4_mid": "10.99", "d9_s4_2": "19.99",
+      "d9_s5_1": "18.99", "d9_s5_2": "23.99", "d9_s5_4": "10.99",
+      // Door 10
+      "d10_s1_1": "13.99", "d10_s1_2": "11.99", "d10_s1_3": "11.99", "d10_s1_4": "11.99",
+      "d10_s2_1": "13.99", "d10_s2_2": "13.99", "d10_s2_3": "12.99", "d10_s2_4": "12.99",
+      "d10_s3_1": "12.99", "d10_s3_2": "12.99", "d10_s3_3": "12.99",
+      "d10_s4_1": "16.99", "d10_s4_2": "13.99", "d10_s4_3": "13.99", "d10_s4_4": "13.99",
+      "d10_s5_2": "9.99", "d10_s5_3": "12.99", "d10_s5_4": "12.99",
+      "d10_s6_2": "19.99",
+      // Door 11
+      "d11_s1_0": "9.99", "d11_s1_1": "9.99", "d11_s1_2": "9.99", "d11_s1_3": "9.99",
+      "d11_s2_3": "11.99",
+      "d11_s4_1": "20.99", "d11_s4_2": "20.99", "d11_s4_3": "15.99", "d11_s4_4": "15.99",
+      "d11_s5_1": "15.99", "d11_s5_2": "15.99", "d11_s5_3": "19.99",
+      // Door 12
+      "d12_s1_1": "7.99", "d12_s1_2": "6.99", "d12_s1_3": "6.99",
+      "d12_s2_1": "13.99", "d12_s2_2": "13.99",
+      "d12_s3_1": "19.99", "d12_s3_2": "10.99", "d12_s3_4": "12.99",
+      "d12_s4_2": "14.99",
+      "d12_s5_1": "14.99", "d12_s5_2": "20.99", "d12_s5_3": "20.99", "d12_s5_4": "20.99",
+      "d12_s6_1": "11.99", "d12_s6_2": "17.99", "d12_s6_3": "10.99", "d12_s6_4": "10.99",
+      // Door 13
+      "d13_s1_1": "12.99", "d13_s1_2": "12.99", "d13_s1_3": "13.99",
+      "d13_s2_1": "13.99", "d13_s2_0": "13.99", "d13_s2_2": "13.99", "d13_s2_3": "13.99", "d13_s2_4": "13.99",
+      "d13_s3_1": "16.99",
+      "d13_s4_3": "9.99", "d13_s4_4": "9.99", "d13_s4_5": "9.99",
+      "d13_s5_1": "9.99", "d13_s5_2": "9.99", "d13_s5_3": "9.99", "d13_s5_4": "9.99", "d13_s5_5": "9.99",
+      "d13_s6_4": "19.99",
+      "d13_s7_1": "19.99", "d13_s7_2": "19.99", "d13_s7_3": "19.99", "d13_s7_4": "19.99"
+    };
 
     // State
     var counts = {};       // id -> { have: "", need: 0, oos: false }
     var maxCaps = {};      // id -> string/number
+    var itemPrices = {};   // id -> string (e.g. "4.99" or "")
     var customItems = {};  // "d2_0" -> [ { id, brand, name, size, sub, custom: true } ]
     var itemEdits = {};    // id -> { brand, name, size }
     var deletedItems = {}; // id -> true
@@ -939,6 +1084,7 @@
     var searchQuery = "";
     var isEditMode = false;
     var activeAddTarget = null; // { mode: "add"|"edit", doorIdx, shelfIdx, doorId, itemId, isCustom, doorTitle, shelfName }
+    var activePriceItemId = null;
 
     var resetConfirmTimer = null, isResetConfirming = false;
     var clearMaxConfirmTimer = null, isClearMaxConfirming = false;
@@ -1027,6 +1173,22 @@
         var ord = localStorage.getItem(KEY_ORDER);
         if (ord) shelfOrders = JSON.parse(ord) || {};
       } catch (e) { shelfOrders = {}; }
+      itemPrices = {};
+      for (var dp in DEFAULT_PRICES) {
+        if (DEFAULT_PRICES.hasOwnProperty(dp)) itemPrices[dp] = DEFAULT_PRICES[dp];
+      }
+      try {
+        var pr = localStorage.getItem(KEY_PRICES);
+        if (pr) {
+          var savedPr = JSON.parse(pr) || {};
+          for (var sp in savedPr) {
+            if (savedPr.hasOwnProperty(sp)) {
+              if (savedPr[sp] === "") delete itemPrices[sp];
+              else itemPrices[sp] = savedPr[sp];
+            }
+          }
+        }
+      } catch (e) {}
     }
 
     function scheduleSaveCounts() {
@@ -1059,6 +1221,33 @@
       try { localStorage.setItem(KEY_ORDER, JSON.stringify(shelfOrders)); } catch (e) {}
     }
 
+    function saveItemPricesNow() {
+      var diffObj = {};
+      for (var k in itemPrices) {
+        if (itemPrices.hasOwnProperty(k) && itemPrices[k] !== "") {
+          diffObj[k] = itemPrices[k];
+        }
+      }
+      for (var dk in DEFAULT_PRICES) {
+        if (DEFAULT_PRICES.hasOwnProperty(dk) && !itemPrices[dk]) {
+          diffObj[dk] = "";
+        }
+      }
+      try { localStorage.setItem(KEY_PRICES, JSON.stringify(diffObj)); } catch (e) {}
+    }
+
+    function formatPriceInput(raw) {
+      var s = String(raw || "").replace(/[^0-9.]/g, "");
+      if (!s) return "";
+      var parts = s.split(".");
+      if (parts.length > 2) {
+        s = parts[0] + "." + parts.slice(1).join("");
+      }
+      var num = parseFloat(s);
+      if (isNaN(num) || num <= 0) return "";
+      return num.toFixed(2);
+    }
+
     function showToast(msg) {
       var el = document.getElementById("toast");
       el.textContent = msg;
@@ -1073,6 +1262,10 @@
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
+    }
+
+    function escJsStr(str) {
+      return esc(String(str || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'"));
     }
 
     function normSearchText(str) {
@@ -1227,10 +1420,47 @@
           h.push('<div class="shelf-blk" id="' + shelfId + '">');
           h.push('<div class="shelf-hdr"><div class="shelf-title-wrap"><span>' + esc(shelf.name) + '</span>' + scanBtnHtml + shelfFillHtml + '</div>' + shelfActionsHtml + '</div>');
 
+          // Group contiguous sub-items sharing the same brand to detect uniform size/price
+          var groupMeta = {};
+          var gIdx = 0;
+          while (gIdx < shelf.items.length) {
+            var gItem = shelf.items[gIdx];
+            if (gItem.sub && gItem.brand) {
+              var gEnd = gIdx;
+              var sameSize = true;
+              var samePrice = true;
+              var firstSize = gItem.size;
+              var firstPrice = (itemPrices[gItem.id] !== undefined && itemPrices[gItem.id] !== "") ? itemPrices[gItem.id] : "";
+              var groupIds = [gItem.id];
+              while (gEnd + 1 < shelf.items.length && shelf.items[gEnd + 1].sub && shelf.items[gEnd + 1].brand === gItem.brand) {
+                gEnd++;
+                var nxt = shelf.items[gEnd];
+                var nxtPrice = (itemPrices[nxt.id] !== undefined && itemPrices[nxt.id] !== "") ? itemPrices[nxt.id] : "";
+                if (nxt.size !== firstSize) sameSize = false;
+                if (nxtPrice !== firstPrice) samePrice = false;
+                groupIds.push(nxt.id);
+              }
+              var isUniformGroup = (groupIds.length > 1 && sameSize && samePrice);
+              groupMeta[gIdx] = {
+                isUniform: isUniformGroup,
+                price: firstPrice,
+                ids: groupIds,
+                hideRowPrice: isUniformGroup
+              };
+              for (var gm = gIdx + 1; gm <= gEnd; gm++) {
+                groupMeta[gm] = { hideRowPrice: isUniformGroup };
+              }
+              gIdx = gEnd + 1;
+            } else {
+              gIdx++;
+            }
+          }
+
           var lastBrand = "";
           for (var i = 0; i < shelf.items.length; i++) {
             var it = shelf.items[i];
             var posNum = i + 1;
+            var gmInfo = groupMeta[i] || {};
             itemLookup[it.id] = {
               doorId: door.id,
               doorTitle: door.title,
@@ -1241,7 +1471,12 @@
             };
 
             if (it.sub && it.brand && it.brand !== lastBrand) {
-              h.push('<div class="brand-hdr">' + esc(it.brand) + '</div>');
+              var hdrPriceHtml = "";
+              if (gmInfo.isUniform) {
+                var grpIdsStr = gmInfo.ids.join(",");
+                hdrPriceHtml = '<button type="button" class="badge b-price' + (gmInfo.price ? '' : ' empty') + '" onclick="openGroupPriceModal(\'' + escJsStr(it.brand) + '\',\'' + escJsStr(it.size) + '\',\'' + escJsStr(grpIdsStr) + '\')">' + (gmInfo.price ? ('$' + esc(gmInfo.price) + ' ea') : '+$ Group') + '</button>';
+              }
+              h.push('<div class="brand-hdr"><span>' + esc(it.brand) + '</span>' + hdrPriceHtml + '</div>');
               lastBrand = it.brand;
             } else if (!it.sub) {
               lastBrand = "";
@@ -1249,11 +1484,12 @@
 
             var e = getEntry(it.id);
             var mVal = (maxCaps[it.id] !== undefined && maxCaps[it.id] !== "") ? maxCaps[it.id] : "";
+            var pVal = (itemPrices[it.id] !== undefined && itemPrices[it.id] !== "") ? itemPrices[it.id] : "";
             var rowCls = "item-row" + (it.sub ? " sub-row" : "");
             if (e.oos) rowCls += " st-oos";
             else if (e.need > 0) rowCls += " st-need";
 
-            var sBlob = normSearchText("#" + posNum + " " + it.name + " " + (it.brand || "") + " " + it.size + " " + shortLabel);
+            var sBlob = normSearchText("#" + posNum + " " + it.name + " " + (it.brand || "") + " " + it.size + " " + shortLabel + (pVal ? (" $" + pVal + " " + pVal) : ""));
 
             h.push('<div class="' + rowCls + '" id="row_' + it.id + '" data-id="' + it.id + '" data-search="' + esc(sBlob) + '">');
             h.push('<div class="item-info">');
@@ -1261,6 +1497,9 @@
             h.push('<div class="item-meta">');
             h.push('<span class="badge b-size">' + esc(it.size) + '</span>');
             h.push('<span class="badge b-loc">' + esc(shortLabel) + '</span>');
+            if (!gmInfo.hideRowPrice) {
+              h.push('<button type="button" id="pbadge_' + it.id + '" class="badge b-price' + (pVal ? '' : ' empty') + '" onclick="openQuickPriceModal(\'' + it.id + '\')">' + (pVal ? ('$' + esc(pVal)) : '+$') + '</button>');
+            }
             if (it.custom) h.push('<span class="badge b-custom">CUSTOM</span>');
             else if (it.edited) h.push('<span class="badge b-custom">EDITED</span>');
             h.push('<span id="boos_' + it.id + '" class="badge b-oos"' + (e.oos ? ' style="display:inline-block"' : '') + '>OUT IN BACK</span>');
@@ -1829,6 +2068,7 @@
       document.getElementById("addBrandIn").value = "";
       document.getElementById("addNameIn").value = "";
       document.getElementById("addSizeIn").value = "";
+      document.getElementById("addPriceIn").value = "";
       document.getElementById("addMaxIn").value = "";
       document.getElementById("saveItemModalBtn").textContent = "Save Item to Shelf";
       document.getElementById("resetItemEditBtn").style.display = "none";
@@ -1841,6 +2081,7 @@
       var shelf = door.shelves[shelfIdx];
       var targetItem = null;
       var curPos = 1;
+      var groupIds = [];
       for (var i = 0; i < shelf.items.length; i++) {
         if (shelf.items[i].id === itemId) {
           targetItem = shelf.items[i];
@@ -1850,12 +2091,27 @@
       }
       if (!targetItem) return;
 
+      if (targetItem.sub && targetItem.brand) {
+        var gStart = curPos - 1;
+        while (gStart > 0 && shelf.items[gStart - 1].sub && shelf.items[gStart - 1].brand === targetItem.brand && shelf.items[gStart - 1].size === targetItem.size) {
+          gStart--;
+        }
+        var gEnd = curPos - 1;
+        while (gEnd + 1 < shelf.items.length && shelf.items[gEnd + 1].sub && shelf.items[gEnd + 1].brand === targetItem.brand && shelf.items[gEnd + 1].size === targetItem.size) {
+          gEnd++;
+        }
+        for (var g = gStart; g <= gEnd; g++) {
+          groupIds.push(shelf.items[g].id);
+        }
+      }
+
       activeAddTarget = {
         mode: "edit",
         doorIdx: doorIdx,
         shelfIdx: shelfIdx,
         doorId: door.id,
         itemId: itemId,
+        groupIds: groupIds.length > 1 ? groupIds : [itemId],
         isCustom: !!targetItem.custom,
         doorTitle: door.title,
         shelfName: shelf.name
@@ -1867,10 +2123,63 @@
       document.getElementById("addBrandIn").value = targetItem.brand || "";
       document.getElementById("addNameIn").value = targetItem.name || "";
       document.getElementById("addSizeIn").value = targetItem.size || "";
+      document.getElementById("addPriceIn").value = (itemPrices[itemId] !== undefined && itemPrices[itemId] !== "") ? itemPrices[itemId] : "";
       document.getElementById("addMaxIn").value = (maxCaps[itemId] !== undefined && maxCaps[itemId] !== "") ? maxCaps[itemId] : "";
       document.getElementById("saveItemModalBtn").textContent = "Save Item Changes";
       document.getElementById("resetItemEditBtn").style.display = (!targetItem.custom && itemEdits[itemId]) ? "block" : "none";
       document.getElementById("addModal").style.display = "block";
+    }
+
+    function openQuickPriceModal(itemId) {
+      var info = itemLookup[itemId];
+      if (!info) return;
+      activePriceItemId = itemId;
+      document.getElementById("priceModalTitle").textContent = "Set Price — #" + info.pos;
+      document.getElementById("priceModalSub").textContent = info.name + " (" + info.size + ")";
+      var curPrice = (itemPrices[itemId] !== undefined && itemPrices[itemId] !== "") ? itemPrices[itemId] : "";
+      var inp = document.getElementById("quickPriceIn");
+      inp.value = curPrice;
+      document.getElementById("priceModal").style.display = "block";
+      setTimeout(function() { inp.focus(); inp.select(); }, 60);
+    }
+
+    function openGroupPriceModal(brandName, sizeLabel, idsCsv) {
+      var ids = idsCsv ? idsCsv.split(",") : [];
+      if (!ids.length) return;
+      activePriceItemId = idsCsv;
+      document.getElementById("priceModalTitle").textContent = "Set Subgroup Price";
+      document.getElementById("priceModalSub").textContent = brandName + " (" + sizeLabel + " — " + ids.length + " flavors)";
+      var firstId = ids[0];
+      var curPrice = (itemPrices[firstId] !== undefined && itemPrices[firstId] !== "") ? itemPrices[firstId] : "";
+      var inp = document.getElementById("quickPriceIn");
+      inp.value = curPrice;
+      document.getElementById("priceModal").style.display = "block";
+      setTimeout(function() { inp.focus(); inp.select(); }, 60);
+    }
+
+    function saveQuickPrice() {
+      if (!activePriceItemId) return;
+      var raw = document.getElementById("quickPriceIn").value;
+      var formatted = formatPriceInput(raw);
+      var targetIds = activePriceItemId.split(",");
+      for (var i = 0; i < targetIds.length; i++) {
+        var tid = targetIds[i];
+        if (!tid) continue;
+        if (formatted === "") {
+          delete itemPrices[tid];
+        } else {
+          itemPrices[tid] = formatted;
+        }
+      }
+      saveItemPricesNow();
+
+      closeModals();
+      buildAppDOM();
+      if (targetIds.length > 1) {
+        showToast(formatted ? ("Saved $" + formatted + " for all " + targetIds.length + " items") : ("Cleared price for " + targetIds.length + " items"));
+      } else {
+        showToast(formatted ? ("Saved price $" + formatted) : "Cleared price");
+      }
     }
 
     function resetEditedItem() {
@@ -1889,6 +2198,7 @@
       var brand = document.getElementById("addBrandIn").value.replace(/^\s+|\s+$/g, "");
       var name = document.getElementById("addNameIn").value.replace(/^\s+|\s+$/g, "");
       var size = document.getElementById("addSizeIn").value.replace(/^\s+|\s+$/g, "") || "Single";
+      var priceVal = formatPriceInput(document.getElementById("addPriceIn").value);
       var maxVal = document.getElementById("addMaxIn").value.replace(/[^0-9]/g, "");
 
       if (!name) {
@@ -1921,6 +2231,14 @@
           setShelfItemPosition(keyE, editId, targetPos);
         }
 
+        var priceTargets = activeAddTarget.groupIds || [editId];
+        for (var pt = 0; pt < priceTargets.length; pt++) {
+          var pId = priceTargets[pt];
+          if (priceVal === "") delete itemPrices[pId];
+          else itemPrices[pId] = priceVal;
+        }
+        saveItemPricesNow();
+
         if (maxVal === "") delete maxCaps[editId];
         else maxCaps[editId] = maxVal;
         scheduleSaveMax();
@@ -1952,6 +2270,11 @@
 
       if (targetPos >= 1) {
         setShelfItemPosition(key, newId, targetPos);
+      }
+
+      if (priceVal !== "") {
+        itemPrices[newId] = priceVal;
+        saveItemPricesNow();
       }
 
       if (maxVal !== "") {
@@ -2009,8 +2332,10 @@
 
       delete counts[itemId];
       delete maxCaps[itemId];
+      delete itemPrices[itemId];
       scheduleSaveCounts();
       scheduleSaveMax();
+      saveItemPricesNow();
       buildAppDOM();
       showToast("Deleted item — remaining slots renumbered");
     }
@@ -2029,11 +2354,12 @@
           for (var i = 0; i < sh.items.length; i++) {
             var it = sh.items[i];
             var e = getEntry(it.id);
+            var pTag = itemPrices[it.id] ? (" [$" + itemPrices[it.id] + "]") : "";
             if (e.need > 0) {
-              needLines.push("- [" + shortDoor + "] " + it.name + " (" + it.size + ") — Need: " + e.need + (e.have !== "" ? " (Have: " + e.have + ")" : "") + (e.oos ? " [OOS]" : ""));
+              needLines.push("- [" + shortDoor + "] " + it.name + " (" + it.size + ")" + pTag + " — Need: " + e.need + (e.have !== "" ? " (Have: " + e.have + ")" : "") + (e.oos ? " [OOS]" : ""));
             }
             if (e.oos) {
-              oosLines.push("- [" + shortDoor + "] " + it.name + " (" + it.size + ")");
+              oosLines.push("- [" + shortDoor + "] " + it.name + " (" + it.size + ")" + pTag);
             }
           }
         }
@@ -2048,7 +2374,7 @@
 
       document.getElementById("summaryTxt").value = summary;
 
-      var backupObj = { v: 1, maxCaps: maxCaps, customItems: customItems, itemEdits: itemEdits, deletedItems: deletedItems, shelfOrders: shelfOrders };
+      var backupObj = { v: 1, maxCaps: maxCaps, itemPrices: itemPrices, customItems: customItems, itemEdits: itemEdits, deletedItems: deletedItems, shelfOrders: shelfOrders };
       document.getElementById("backupJsonTxt").value = JSON.stringify(backupObj);
       document.getElementById("backupModal").style.display = "block";
     }
@@ -2076,11 +2402,13 @@
         var parsed = JSON.parse(raw);
         if (parsed && typeof parsed === "object") {
           if (parsed.maxCaps) maxCaps = parsed.maxCaps;
+          if (parsed.itemPrices) itemPrices = parsed.itemPrices;
           if (parsed.customItems) customItems = parsed.customItems;
           if (parsed.itemEdits) itemEdits = parsed.itemEdits;
           if (parsed.deletedItems) deletedItems = parsed.deletedItems;
           if (parsed.shelfOrders) shelfOrders = parsed.shelfOrders;
           scheduleSaveMax();
+          saveItemPricesNow();
           saveCustomItemsNow();
           saveItemEditsNow();
           saveDeletedItemsNow();
@@ -2100,8 +2428,10 @@
       document.getElementById("addModal").style.display = "none";
       document.getElementById("backupModal").style.display = "none";
       document.getElementById("scanModal").style.display = "none";
+      document.getElementById("priceModal").style.display = "none";
       activeAddTarget = null;
       activeScanState = null;
+      activePriceItemId = null;
     }
 
     // Photo Snap & Multi-Flavor Tap-to-Dot Counter
