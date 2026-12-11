@@ -91,6 +91,7 @@
     .item-row { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-justify-content: space-between; justify-content: space-between; -webkit-align-items: center; align-items: center; padding: 8px 12px; border-top: 1px solid #f1f5f9; background: #ffffff; }
     .item-row.sub-row { padding-left: 22px; border-top: 1px dashed #e2e8f0; }
     .item-row.st-need { background: #fffbeb; }
+    .item-row.st-picked { background: #f0fdf4; border-left: 4px solid #16a34a; }
     .item-row.st-oos { background: #fef2f2; border-left: 4px solid #dc2626; }
 
     .item-info { -webkit-flex: 1 1 200px; flex: 1 1 200px; padding-right: 8px; margin-bottom: 4px; }
@@ -131,6 +132,7 @@
 
     /* Simplified Pick List Mode */
     .pick-badge { display: none; height: 44px; padding: 0 14px; border-radius: 8px; border: 2px solid #f59e0b; background: #fef3c7; color: #92400e; font-size: 16px; font-weight: 900; -webkit-align-items: center; align-items: center; }
+    .pick-badge.picked { border-color: #16a34a; background: #dcfce7; color: #166534; }
     body.pick-mode .c-grp { display: none !important; }
     body.pick-mode .pick-badge { display: -webkit-inline-flex; display: inline-flex; }
     body.pick-mode .shelf-fill-btn, body.pick-mode .scan-shelf-btn { display: none !important; }
@@ -1285,16 +1287,17 @@
 
     function getEntry(id) {
       var e = counts[id];
-      if (!e) return { have: "", need: 0, oos: false };
+      if (!e) return { have: "", need: 0, oos: false, picked: false };
       return {
         have: (e.have !== undefined && e.have !== null) ? String(e.have) : "",
         need: e.need || 0,
-        oos: !!e.oos
+        oos: !!e.oos,
+        picked: !!e.picked
       };
     }
 
     function saveEntry(id, entry) {
-      if (entry.have === "" && entry.need === 0 && !entry.oos) {
+      if (entry.have === "" && entry.need === 0 && !entry.oos && !entry.picked) {
         delete counts[id];
       } else {
         counts[id] = entry;
@@ -1487,6 +1490,7 @@
             var pVal = (itemPrices[it.id] !== undefined && itemPrices[it.id] !== "") ? itemPrices[it.id] : "";
             var rowCls = "item-row" + (it.sub ? " sub-row" : "");
             if (e.oos) rowCls += " st-oos";
+            else if (e.need > 0 && e.picked) rowCls += " st-picked";
             else if (e.need > 0) rowCls += " st-need";
 
             var sBlob = normSearchText("#" + posNum + " " + it.name + " " + (it.brand || "") + " " + it.size + " " + shortLabel + (pVal ? (" $" + pVal + " " + pVal) : ""));
@@ -1513,7 +1517,7 @@
 
             // Uniform Controls: MAX | HAVE [-][in][+] | NEED [-][in][+] | OOS
             h.push('<div class="ctrls">');
-            h.push('<div id="pickbadge_' + it.id + '" class="pick-badge">PICK: ' + e.need + '</div>');
+            h.push('<button type="button" id="pickbadge_' + it.id + '" class="pick-badge' + (e.picked ? ' picked' : '') + '" onclick="togglePicked(\'' + it.id + '\')">' + (e.picked ? ('&#10003; PICKED: ' + e.need) : ('PICK: ' + e.need)) + '</button>');
             h.push('<div class="c-grp"><span class="c-lbl">MAX</span><input type="tel" id="max_' + it.id + '" class="cap-in" maxlength="3" placeholder="-" value="' + esc(mVal) + '" onfocus="this.select()" oninput="onMaxInput(\'' + it.id + '\', this.value)"></div>');
 
             h.push('<div class="c-grp grp-have"><span class="c-lbl">HAVE</span>' +
@@ -1550,10 +1554,14 @@
       var pickBadge = document.getElementById("pickbadge_" + id);
       if (needIn && document.activeElement !== needIn) needIn.value = e.need;
       if (haveIn && document.activeElement !== haveIn) haveIn.value = e.have;
-      if (pickBadge) pickBadge.textContent = "PICK: " + e.need;
+      if (pickBadge) {
+        pickBadge.innerHTML = e.picked ? ("&#10003; PICKED: " + e.need) : ("PICK: " + e.need);
+        pickBadge.className = e.picked ? "pick-badge picked" : "pick-badge";
+      }
 
       var baseCls = row.className.indexOf("sub-row") !== -1 ? "item-row sub-row" : "item-row";
       if (e.oos) baseCls += " st-oos";
+      else if (e.need > 0 && e.picked) baseCls += " st-picked";
       else if (e.need > 0) baseCls += " st-need";
       if (row.className.indexOf("is-hidden") !== -1) baseCls += " is-hidden";
       row.className = baseCls;
@@ -1564,6 +1572,14 @@
       if (oosBtn) oosBtn.className = e.oos ? "oos-btn active" : "oos-btn";
     }
 
+    function togglePicked(id) {
+      var e = getEntry(id);
+      e.picked = !e.picked;
+      saveEntry(id, e);
+      syncRowDOM(id);
+      showToast(e.picked ? ("Picked " + e.need) : "Unmarked picked");
+    }
+
     // Input Handlers
     function recalcNeedFromHave(id, e) {
       var mRaw = maxCaps[id];
@@ -1571,7 +1587,9 @@
         var mNum = parseInt(mRaw, 10);
         var hNum = parseInt(e.have, 10);
         if (!isNaN(mNum) && !isNaN(hNum)) {
-          e.need = Math.max(0, mNum - hNum);
+          var newNeed = Math.max(0, mNum - hNum);
+          if (newNeed !== e.need) e.picked = false;
+          e.need = newNeed;
         }
       }
     }
@@ -1742,6 +1760,7 @@
       var e = getEntry(id);
       var prevNeed = e.need;
       var nextVal = Math.max(0, (e.need || 0) + delta);
+      if (nextVal !== prevNeed) e.picked = false;
       e.need = nextVal;
       saveEntry(id, e);
 
@@ -1756,6 +1775,7 @@
     function onNeedInput(id, raw) {
       var val = parseNonNegInt(raw);
       var e = getEntry(id);
+      if (val !== e.need) e.picked = false;
       e.need = val;
       saveEntry(id, e);
       if (currentMode === "pick" && val === 0) {
